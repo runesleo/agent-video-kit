@@ -166,6 +166,44 @@ cp .env.example .env   # 可选：只有主动选用对应供应商时才填写
 
 Phase 1 加了竖屏短视频管线：1080×1920 画布，密集运动，大字 — 为 YouTube Shorts / 抖音 / TikTok / 小红书 / B 站 Shorts 而生。metadata 里写 `"preset": "shorts"` 一键切换画布 + 字号；正常渲染后跑 `node scripts/verify-shorts.mjs <out.mp4> --format shorts --check-audio` 做技术预检（9:16 画布、短视频配方时长与既有发布门禁的音频规则）。720×1280 竖屏可通过，但会提示分辨率建议；切镜节奏与开头切镜只提示人工复核，不作为硬性不合格证据。三分钟等较长竖屏解说用 `--format explainer`。所有成片仍需独立画面/事实审核与正式发布门禁。slide 类型 schema、字幕配置、节奏指南详见 [`docs/SHORTS_PIPELINE.md`](docs/SHORTS_PIPELINE.md)。
 
+## 横屏 16:9、响度归一、QA 回执与发布包（v0.3.0 新增）
+
+以下都是可选的成片后辅助脚本。默认画布仍是竖屏 9:16（1080×1920），CosyVoice / Kokoro 配音后端不变。四个脚本只用 Python 标准库加 `ffmpeg`/`ffprobe`，不上传、不发布任何内容。
+
+**1. 横屏 16:9 + −14 LUFS 响度**
+
+```bash
+# 直接按 16:9 渲染：把 <project>/script.json 写成 1920x1080 @ 30fps（preset 为 "shorts" 时会改成 "mid"）
+python3 scripts/canvas_format.py apply <project_dir> --format landscape
+./scripts/render.sh <project_dir>
+
+# 或者把已完成的竖屏 MP4 转成 16:9（默认左右补边；--mode crop 改为裁切填满）
+python3 scripts/canvas_format.py convert out/full.mp4 -o out/full-16x9.mp4
+
+# 两遍 EBU R128 响度归一，默认 -14 LUFS / -1.5 dBTP（与发布门禁一致）
+python3 scripts/normalize_loudness.py out/full-16x9.mp4 -o out/full-16x9-norm.mp4
+```
+
+`normalize_loudness.py` 直接复制视频流，音频保留原采样率（最高不超过 48 kHz）和声道布局，避免 `loudnorm` 悄悄升采样到 192 kHz。处理完会重新测量，偏离目标超过 1 LU 时以退出码 1 结束。平台只要求 −1.0 dBTP 时可用 `--tp -1.0`。slide 版式原本按 9:16 设计，横屏成片请先检查构图再交付。
+
+**2. 抽帧联系表视觉自检 + `RECEIPT.json`**
+
+```bash
+python3 scripts/qa_receipt.py out/final.mp4 --out-dir qa/ --expect landscape --frames 12
+```
+
+生成 `qa/contact-sheet.png`（均匀抽取的帧拼成网格）和绑定 MP4 SHA-256 的 `qa/RECEIPT.json`。检查项：时长、分辨率/画幅、帧率、是否有音轨、黑屏片段、响度（−14 ±1.5 LUFS，真峰值 ≤ −1.5 dBTP）。总状态为 `pass` / `warn` / `fail`（fail 时退出码 1）。这只是客观技术预检；字幕重叠、版式、事实和美感仍需人工查看联系表并走独立审核。
+
+**3. 标准发布包**
+
+```bash
+python3 scripts/package_release.py --video out/final.mp4 --cover cover.png \
+  --title-file title.txt --description-file description.txt --pinned-comment-file pinned.txt \
+  --qa-receipt qa/RECEIPT.json --out-dir release/<platform>
+```
+
+输出 `00-cover.png`、`01-title.txt`、`02-description.txt`、`03-pinned-comment.txt`、`04-video.mp4`、`contact-sheet.png`，以及记录每个文件 SHA-256 的发布包 `RECEIPT.json`。QA 回执若属于另一个视频会被拒绝；QA 为 `fail` 时默认阻断（`--allow-qa-fail` 可放行）；已存在的发布包不会被覆盖，除非加 `--force`。发布包供人工上传使用，不会自动发布。`build-distribute-pack.mjs` 的按平台门禁交接和 release gate 保持不变。
+
 ## 仓库里的两个示例
 
 - **`examples/my-first/`** — 3 个 slide 的旧版 `script.json` 示例，并不是新版可直接生产渲染的完整项目；第一次出片请使用 `npm run demo`。
