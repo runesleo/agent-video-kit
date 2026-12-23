@@ -34,3 +34,9 @@ examples/*/distribute.zip
 **/render-review-result.json
 **/05-release-handoff.json
 .env
+
+# Optional Kokoro model files if cached inside the repository
+kokoro-v1.0.onnx
+voices-v1.0.bin
+*.onnx.part
+*.bin.part

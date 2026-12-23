@@ -1,0 +1,4 @@
+# Optional dependency for TTS_BACKEND=kokoro. Not installed by default.
+# kokoro-onnx is MIT; it depends on phonemizer and espeak-ng components under GPL-3.0.
+# Install it yourself only if you choose the Kokoro backend. See docs/kokoro.md.
+kokoro-onnx>=0.6.1,<0.7

@@ -76,8 +76,13 @@ case "${TTS_BACKEND:-cosyvoice}" in
     echo "  ⚠️  fish = 通用音色 + 付费 API，非本人声音。仅供对照测试，不要用于发布内容。" >&2
     "$PYTHON" "$KIT_ROOT/scripts/tts.py" "$PROJECT"
     ;;
+  kokoro)
+    # 可选的本地后端：通用音色，不需要 API key，可在 Linux / 云端 CPU 上运行。
+    echo "  ℹ️  kokoro = 本地通用音色（可选后端），不是默认的 CosyVoice 克隆音色。" >&2
+    "$PYTHON" "$KIT_ROOT/scripts/tts_kokoro.py" "$PROJECT"
+    ;;
   *)
-    echo "unsupported TTS_BACKEND: ${TTS_BACKEND} (expected cosyvoice, indextts2 or fish)" >&2
+    echo "unsupported TTS_BACKEND: ${TTS_BACKEND} (expected cosyvoice, indextts2, fish or kokoro)" >&2
     exit 2
     ;;
 esac
