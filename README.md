@@ -173,6 +173,44 @@ Add your own slide type by dropping a new composition into `remotion/src/composi
 
 Phase 1 adds a vertical short-video pipeline: 1080×1920 canvas, dense motion, big text — built for YouTube Shorts / 抖音 / TikTok / 小红书 / B 站 Shorts. Set `"preset": "shorts"` in metadata to flip canvas + font scale in one place; render normally, then run `node scripts/verify-shorts.mjs <out.mp4> --format shorts --check-audio` for a technical preflight (9:16 canvas, recipe duration and shared release-gate audio rules). A 720×1280 vertical video is accepted with a resolution warning; scene-cut rhythm and opening-cut detection are review prompts, not hard failures or aesthetic scores. For longer vertical explainers, use `--format explainer`. Every final video still needs independent visual/factual review and the separate release gate before distribution. See [`docs/SHORTS_PIPELINE.md`](docs/SHORTS_PIPELINE.md) for slide-type schema, captions config, and rhythm guidance.
 
+## Landscape 16:9, loudness, QA receipts and release bundles (v0.3.0 additions)
+
+Optional post-render helpers. The default canvas stays vertical 9:16 (1080×1920), and the CosyVoice/Kokoro TTS backends are unchanged. All four scripts use only the Python standard library plus `ffmpeg`/`ffprobe`, never upload anything, and never publish.
+
+**1. 16:9 landscape + −14 LUFS loudness**
+
+```bash
+# Render in 16:9: writes 1920x1080 @ 30fps into <project>/script.json (a "shorts" preset becomes "mid")
+python3 scripts/canvas_format.py apply <project_dir> --format landscape
+./scripts/render.sh <project_dir>
+
+# Or convert a finished portrait MP4 to 16:9 (letterboxed by default; --mode crop to fill)
+python3 scripts/canvas_format.py convert out/full.mp4 -o out/full-16x9.mp4
+
+# Two-pass EBU R128 normalization, default -14 LUFS / -1.5 dBTP (same limits as the release gate)
+python3 scripts/normalize_loudness.py out/full-16x9.mp4 -o out/full-16x9-norm.mp4
+```
+
+`normalize_loudness.py` copies the video stream and keeps the source sample rate (never above 48 kHz) and channel layout, because `loudnorm` can otherwise silently upsample to 192 kHz. It measures the output again and exits 1 if it is more than 1 LU from target. Use `--tp -1.0` if a platform only asks for −1.0 dBTP. Slide layouts were designed for 9:16, so review a landscape render's framing before shipping.
+
+**2. Contact-sheet visual QA + `RECEIPT.json`**
+
+```bash
+python3 scripts/qa_receipt.py out/final.mp4 --out-dir qa/ --expect landscape --frames 12
+```
+
+Writes `qa/contact-sheet.png` (evenly spaced frames in a grid) and `qa/RECEIPT.json`, bound to the MP4 SHA-256. Checks: duration, resolution/aspect, fps, audio presence, black segments, and loudness (−14 ±1.5 LUFS, true peak ≤ −1.5 dBTP). Overall status is `pass`, `warn`, or `fail` (exit 1 on fail). This is an objective preflight; subtitle overlap, layout, facts and aesthetics still need a human look at the contact sheet and the independent review.
+
+**3. Standard release bundle**
+
+```bash
+python3 scripts/package_release.py --video out/final.mp4 --cover cover.png \
+  --title-file title.txt --description-file description.txt --pinned-comment-file pinned.txt \
+  --qa-receipt qa/RECEIPT.json --out-dir release/<platform>
+```
+
+Writes `00-cover.png`, `01-title.txt`, `02-description.txt`, `03-pinned-comment.txt`, `04-video.mp4`, `contact-sheet.png` and a bundle `RECEIPT.json` with the SHA-256 of every file. A QA receipt made for a different video is rejected, QA `fail` blocks the bundle unless `--allow-qa-fail`, and existing bundles are not overwritten without `--force`. The bundle is for manual upload; nothing is published. The gated per-platform handoff in `build-distribute-pack.mjs` and the release gate are unchanged.
+
 ## Examples in this repo
 
 - **`examples/my-first/`** — a legacy 3-slide `script.json` example, not a current production-ready project. For a first run, use the guarded `npm run demo` path.

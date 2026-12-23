@@ -2,6 +2,12 @@
 
 All notable local release-candidate changes are recorded here. A version entry does not imply that a tag, GitHub Release, or package publication exists.
 
+## Unreleased — v0.3.0 additions
+
+- Add opt-in 16:9 landscape canvas helper (`scripts/canvas_format.py`) and two-pass -14 LUFS loudness normalization (`scripts/normalize_loudness.py`). The 9:16 default and TTS backends are unchanged.
+- Add contact-sheet visual QA with a SHA-256-bound `RECEIPT.json` (`scripts/qa_receipt.py`).
+- Add a standard local release bundle packager (`scripts/package_release.py`): `00-cover.png`, `01-title.txt`, `02-description.txt`, `03-pinned-comment.txt`, `04-video.mp4`, `RECEIPT.json`. No upload or publication.
+
 ## 0.3.0-rc.3 — 2026-11-22
 
 - Fix side-effect-free `--help` across CLI commands, especially `demo --help`, with regression coverage.
