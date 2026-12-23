@@ -1,17 +1,38 @@
-# claude-video-kit
+# agent-video-kit · Video Explainer Kit
+
+_原名 `claude-video-kit`，旧链接会自动跳转到这里。_
 
 [![HOL registry trust and scan](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dleo%252Fvideo-explainer-kit%26metric%3Drelease)](https://hol.org/registry/plugins/leo%2Fvideo-explainer-kit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**给一份 brief、一段脚本或一个已有 MP4，让你的 AI Agent 做出经过审核、带旁白的 9:16 竖屏视频——每一步检查都有回执。**
+
+面向 Claude Code、Codex、Cursor 等 AI Agent 的视频制作工具包，适合：
+
+- **讲解短视频**：研究或技术话题 → 带旁白和字幕的竖屏讲解。
+- **产品 / 发布演示**：用一条竖屏短视频，一步步展示工具能做什么。
+
+它可以按现有能力选择直接生成、Agent 组合工具，或本仓库的确定性回退管线（TTS + 字幕对齐 + Remotion）。出片前，验证和独立审核都会绑定到最终 MP4。Skill 不上传、不发帖。
+
+<!-- 首屏演示 GIF 待录制（演示素材清单 #1）。录好后加入：assets/cvk-hero-demo.gif -->
+<!-- <p align="center"><img src="assets/cvk-hero-demo.gif" alt="brief、分镜、审核回执、带旁白的 9:16 视频" width="420"></p> -->
 
 [English](./README.md) · **中文**
 
-**Video Explainer Kit** 是 AI Agent 使用的**解说视频制作与质量验收工作流**：从研究资料、脚本或已有 MP4 出发，按现有能力选择直接生成、Agent 组合工具，或回退到本仓库的 TTS + 字幕对齐 + Remotion 管线，最后验收成片。
-
 这是我自己做视频用的管线。第一条发出去之后有人问「这怎么做的」，于是抽出来开源。
 
-**适合谁：** 使用 Claude Code、Codex、Cursor 等 AI Agent 制作研究或技术解说视频，并希望流程可复现、成品可独立验收的人。  
+**适合谁：** 使用 Claude Code、Codex、Cursor 等 AI Agent 制作研究或技术解说视频、产品演示，并希望流程可复现、成品可独立验收的人。  
 **不适合谁：** 期待托管式视频编辑器、Claude 专属 API 产品，或「输入选题 → 保证产出精美 AI 视频」的一键工厂。本仓库提供本地 Remotion 回退和验收工具，**不内置视频生成模型**。
 
-> **[v0.3.0-rc.3](https://github.com/runesleo/claude-video-kit/releases/tag/v0.3.0-rc.3)（公开候选版）：** 可安装 `video-explainer` Skill。`legacy_remotion` 路线的渲染前审稿必须绑定当前 `script.json`；所有制作路线都需要针对最终 MP4 进行验证和独立审核。Skill 不上传、不发帖。
+> **[v0.3.0-rc.3](https://github.com/runesleo/agent-video-kit/releases/tag/v0.3.0-rc.3)（公开候选版）：** 可安装 `video-explainer` Skill。`legacy_remotion` 路线的渲染前审稿必须绑定当前 `script.json`；所有制作路线都需要针对最终 MP4 进行验证和独立审核。Skill 不上传、不发帖。
+
+## 一步装好
+
+把下面这句话粘给你的 AI（Claude Code、Codex、Cursor 等）：
+
+> Set up claude-video-kit on this computer by following the official instructions at https://github.com/runesleo/agent-video-kit/blob/main/install.md.
+
+它会克隆仓库，装好渲染依赖和 Skill，跑一遍只读的 doctor 自检，并在 macOS 上陪你生成一条免 key 的演示视频。它照着做的步骤写在 [install.md](./install.md)；想手动装，看下面。
 
 ## 作为插件安装
 
@@ -272,6 +293,16 @@ Remotion 渲染阶段直接烧进画面的，不走 srt，所以大部分用户�
 
 **服务化**（规划中）
 - REST 接口 — POST 一份脚本，返回 MP4 文件
+
+## 接下来
+
+- ⭐ 如果这个工具包对你有用，点个 Star 能让更多人看到它。
+- 🐦 关注 [@runes_leo](https://x.com/runes_leo)，看演示、更新和新的开源工具。
+- 📣 版本与工具更新：[Telegram 频道 Leo Labs Alpha](https://t.me/runesgangalpha)
+- 💬 交流讨论：[Telegram 群 Leo Labs](https://t.me/runesgang)（入群需先通过 [@RunesgangGuard_bot](https://t.me/RunesgangGuard_bot) 验证，或从 [join.leolabs.me](https://join.leolabs.me) 进入）
+- 🌐 更多工具和文章：[leolabs.me](https://leolabs.me?utm_source=github_cvk_cta)
+
+**想让我帮你做视频，或者帮你把这条管线搭起来？** 定制讲解 / 演示视频、管线搭建，或后续的托管渲染，可以发邮件到 **hello@leolabs.me**（标题写“video-kit”，简单说明想做什么），或加商务微信 **LeolabsAI**。工具包本身保持免费、MIT 开源。
 
 ## 关于作者
 

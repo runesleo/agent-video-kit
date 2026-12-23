@@ -1,15 +1,36 @@
-# claude-video-kit
+# agent-video-kit · Video Explainer Kit
+
+_Formerly `claude-video-kit`. Old links redirect here._
 
 [![HOL registry trust and scan](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dleo%252Fvideo-explainer-kit%26metric%3Drelease)](https://hol.org/registry/plugins/leo%2Fvideo-explainer-kit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**English** · [中文](./README.zh.md) · [README.en.md](./README.en.md)
+**Turn a brief, a script, or an existing MP4 into a reviewed, narrated 9:16 vertical video — with your AI agent, and with a receipt for every check.**
 
-**Video Explainer Kit** is an Agent Skill for producing and checking **reviewed, verified vertical explainer videos** from a research brief, script, or existing MP4. It can select direct generation, agent-orchestrated tools, or the repository's deterministic TTS + caption alignment + Remotion fallback.
+An AI-native video kit for Claude Code, Codex, Cursor and other capable agents. Use it for:
 
-**Who it's for:** people using Claude Code, Codex, Cursor, or another capable AI agent to make research / technical explainers, and who value a repeatable 9:16 workflow with independent quality checks.  
+- **Explainers** — research or technical topics → narrated, captioned vertical explainers.
+- **Product & launch demos** — show what a tool does, step by step, in a short vertical video.
+
+It picks direct generation, agent-orchestrated tools, or the built-in deterministic fallback (TTS + caption alignment + Remotion). Before anything ships, verification and an independent review are bound to the exact final MP4. The Skill never uploads or publishes.
+
+<!-- Hero demo GIF pending (demo shot list #1). Once recorded, add: assets/cvk-hero-demo.gif -->
+<!-- <p align="center"><img src="assets/cvk-hero-demo.gif" alt="Brief, storyboard, review receipt, narrated 9:16 video" width="420"></p> -->
+
+**English** · [中文](./README.zh.md) · [Quickstart](docs/quickstart.md)
+
+**Who it's for:** people using Claude Code, Codex, Cursor, or another capable AI agent to make research / technical explainers or product demos, and who value a repeatable 9:16 workflow with independent quality checks.  
 **Who it's not for:** a hosted video editor, a Claude-only API product, or a guaranteed one-click “topic → polished AI B-roll Short” service. This repository ships a local Remotion fallback and verification tools; direct video-generation models are not bundled.
 
-> **[v0.3.0-rc.3](https://github.com/runesleo/claude-video-kit/releases/tag/v0.3.0-rc.3) (public release candidate):** installable `video-explainer` Agent Skill. The `legacy_remotion` path requires an independent, script-hash-bound pre-render review; every strategy requires verification and an independent review bound to the exact final MP4. The Skill never uploads or publishes.
+> **[v0.3.0-rc.3](https://github.com/runesleo/agent-video-kit/releases/tag/v0.3.0-rc.3) (public release candidate):** installable `video-explainer` Agent Skill. The `legacy_remotion` path requires an independent, script-hash-bound pre-render review; every strategy requires verification and an independent review bound to the exact final MP4. The Skill never uploads or publishes.
+
+## Set up in one step
+
+Paste this into your AI agent (Claude Code, Codex, Cursor, …):
+
+> Set up claude-video-kit on this computer by following the official instructions at https://github.com/runesleo/agent-video-kit/blob/main/install.md.
+
+Your agent clones the repository, installs the rendering dependencies and the Skill, runs the read-only doctor self-check, and (on macOS) makes one no-key demo video with you. The steps it follows are in [install.md](./install.md); to do it by hand, see below.
 
 ## Install as a plugin
 
@@ -268,6 +289,16 @@ Unscheduled ideas below need evidence of demand.
 
 **API** (planned)
 - REST endpoint for render-as-a-service — POST a script, receive an MP4
+
+## What's next
+
+- ⭐ If this kit is useful, a star helps other people find it.
+- 🐦 Follow [@runes_leo](https://x.com/runes_leo) for demos, updates and new open-source tools.
+- 📣 Release notes and tool updates: [Leo Labs Alpha on Telegram](https://t.me/runesgangalpha)
+- 💬 Discussion: [Leo Labs group on Telegram](https://t.me/runesgang) (join via [@RunesgangGuard_bot](https://t.me/RunesgangGuard_bot) verification, or start at [join.leolabs.me](https://join.leolabs.me))
+- 🌐 More tools and writing: [leolabs.me](https://leolabs.me?utm_source=github_cvk_cta)
+
+**Want a video made for you, or help setting up the pipeline?** For custom explainer / demo videos, pipeline setup, or hosted rendering once it's available, email **hello@leolabs.me** with "video-kit" in the subject and a short note on what you want to make. The kit itself stays free and MIT-licensed.
 
 ## About the author
 
