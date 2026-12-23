@@ -12,7 +12,8 @@ import { createHash } from 'node:crypto'
 import { spawn, spawnSync } from 'node:child_process'
 import { constants, existsSync, statSync } from 'node:fs'
 import { access, copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const KIT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -95,8 +96,14 @@ export function evaluateDoctor(observations, { demo = false } = {}) {
       ttsMode = 'indextts2'
       warnings.push('IndexTTS2 paths exist; model weights and runtime dependencies were not loaded or exercised. Follow docs/indextts2.md.')
     } else actions.push('Set INDEXTTS2_DIR to a local checkout and INDEXTTS2_REF_AUDIO to an existing voice file; ensure the checkout contains indextts/infer_v2.py and the model directory contains config.yaml. See docs/indextts2.md.')
+  } else if (backend === 'kokoro') {
+    if (observations.kokoro?.ok) {
+      ttsMode = 'kokoro'
+      warnings.push('Kokoro is an optional local backend with generic voices, not the default CosyVoice voice. Missing model files are downloaded and verified on the first run unless KOKORO_OFFLINE=1. See docs/kokoro.md.')
+      if (!observations.kokoro.modelsPresent) warnings.push('Kokoro model files are not cached yet; the first run downloads about 354 MB.')
+    } else actions.push('Install the optional Kokoro dependencies with the render interpreter: "${PYTHON:-python3}" -m pip install -r scripts/requirements-kokoro.txt. See docs/kokoro.md.')
   } else {
-    actions.push(`Unsupported TTS_BACKEND: ${backend}. Choose cosyvoice, fish, or indextts2.`)
+    actions.push(`Unsupported TTS_BACKEND: ${backend}. Choose cosyvoice, fish, indextts2, or kokoro.`)
   }
   if (ttsMode === 'say-demo') warnings.push('macOS say is a demo-quality fallback, not publication-quality narration.')
 
@@ -175,6 +182,13 @@ export async function collectDoctorObservations(outputDir = resolve(KIT_ROOT, 'o
     providerChecks.dashscope = pythonModuleAvailable(pythonInterpreter, 'dashscope')
   } else if (ttsBackend === 'fish' && !demo) {
     providerChecks.requests = pythonModuleAvailable(pythonInterpreter, 'requests')
+  } else if (ttsBackend === 'kokoro') {
+    const cacheBase = process.env.KOKORO_MODEL_DIR
+      || resolve(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'claude-video-kit', 'kokoro')
+    providerChecks.kokoro = {
+      ok: pythonModuleAvailable(pythonInterpreter, 'kokoro_onnx').ok,
+      modelsPresent: existsSync(resolve(cacheBase, 'kokoro-v1.0.onnx')) && existsSync(resolve(cacheBase, 'voices-v1.0.bin')),
+    }
   } else if (ttsBackend === 'indextts2') {
     const repo = process.env.INDEXTTS2_DIR
     const models = process.env.INDEXTTS2_MODEL_DIR ?? (repo ? resolve(repo, 'checkpoints') : '')
