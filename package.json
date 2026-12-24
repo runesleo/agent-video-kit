@@ -11,6 +11,7 @@
     "check:shell": "bash -n scripts/render.sh scripts/prepend-cover.sh",
     "check:python": "PYTHONPYCACHEPREFIX=/tmp/claude-video-kit-pycache python3 -m compileall -q scripts",
     "check:remotion": "cd remotion && npx tsc --noEmit",
+    "preflight": "python3 scripts/preflight_check.py",
     "doctor": "node scripts/video-explainer.mjs doctor",
     "demo": "node scripts/video-explainer.mjs demo",
     "verify": "node scripts/verify-shorts.mjs",

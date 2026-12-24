@@ -5,32 +5,34 @@ _Formerly `claude-video-kit`. Old links redirect here._
 [![HOL registry trust and scan](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dleo%252Fvideo-explainer-kit%26metric%3Drelease)](https://hol.org/registry/plugins/leo%2Fvideo-explainer-kit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Turn a brief, a script, or an existing MP4 into a reviewed, narrated 9:16 vertical video — with your AI agent, and with a receipt for every check.**
+**Build narrated, captioned 9:16 explainers and product demos with Claude Code, Codex, Cursor or another AI agent.**
 
-An AI-native video kit for Claude Code, Codex, Cursor and other capable agents. Use it for:
-
-- **Explainers** — research or technical topics → narrated, captioned vertical explainers.
-- **Product & launch demos** — show what a tool does, step by step, in a short vertical video.
-
-It picks direct generation, agent-orchestrated tools, or the built-in deterministic fallback (TTS + caption alignment + Remotion). Before anything ships, verification and an independent review are bound to the exact final MP4. The Skill never uploads or publishes.
+Start with a brief, a script or an existing MP4. The `video-explainer` Skill can generate video directly, orchestrate your tools or run a local pipeline with TTS, caption alignment and Remotion. Check inputs before spending time on narration, then use review receipts to verify exactly which MP4 was approved.
 
 <!-- Hero demo GIF pending (demo shot list #1). Once recorded, add: assets/cvk-hero-demo.gif -->
 <!-- <p align="center"><img src="assets/cvk-hero-demo.gif" alt="Brief, storyboard, review receipt, narrated 9:16 video" width="420"></p> -->
 
 **English** · [中文](./README.zh.md) · [Quickstart](docs/quickstart.md)
 
-**Who it's for:** people using Claude Code, Codex, Cursor, or another capable AI agent to make research / technical explainers or product demos, and who value a repeatable 9:16 workflow with independent quality checks.  
-**Who it's not for:** a hosted video editor, a Claude-only API product, or a guaranteed one-click “topic → polished AI B-roll Short” service. This repository ships a local Remotion fallback and verification tools; direct video-generation models are not bundled.
+The local pipeline is reproducible. Bring your own model for direct video generation.
 
 > **[v0.3.0-rc.3](https://github.com/runesleo/agent-video-kit/releases/tag/v0.3.0-rc.3) (public release candidate):** installable `video-explainer` Agent Skill. The `legacy_remotion` path requires an independent, script-hash-bound pre-render review; every strategy requires verification and an independent review bound to the exact final MP4. The Skill never uploads or publishes.
 
-## Set up in one step
+## 30-second quickstart
 
-Paste this into your AI agent (Claude Code, Codex, Cursor, …):
+With Git and Python 3 installed, check a real project before setting up a renderer. This first check needs no API key, Node.js or ffmpeg.
 
-> Set up claude-video-kit on this computer by following the official instructions at https://github.com/runesleo/agent-video-kit/blob/main/install.md.
+```bash
+git clone https://github.com/runesleo/agent-video-kit.git
+cd agent-video-kit
+python3 scripts/preflight_check.py examples/video-explainer-demo
+```
 
-Your agent clones the repository, installs the rendering dependencies and the Skill, runs the read-only doctor self-check, and (on macOS) makes one no-key demo video with you. The steps it follows are in [install.md](./install.md); to do it by hand, see below.
+Look for `Preflight PASS`. Try your own project directory or `script.json` next. To render your first video, follow the manual setup below or paste this request into your agent.
+
+> Set up agent-video-kit on this computer by following the official instructions at https://github.com/runesleo/agent-video-kit/blob/main/install.md.
+
+The [setup instructions](./install.md) cover cloning the repo, installing rendering dependencies and the Skill, running the read-only doctor and making a no-key demo on macOS.
 
 ## Install as a plugin
 
@@ -52,11 +54,11 @@ The existing [runesleo/x-reader](https://github.com/runesleo/x-reader) marketpla
 
 Both routes install the same `video-explainer-kit` source. For Skill-only installation, use `npx skills add` below. Neither route installs local rendering dependencies.
 
-## Fastest first success: Agent Skill
+## Render the no-key demo on macOS
+
+From the clone above, run these commands with Node.js 20+, npm, ffmpeg and ffprobe installed.
 
 ```bash
-git clone https://github.com/runesleo/claude-video-kit.git
-cd claude-video-kit
 npm ci --prefix remotion
 npx skills add runesleo/claude-video-kit --skill video-explainer
 npm run doctor -- --demo
@@ -71,6 +73,23 @@ The no-key `demo` exercises this local clone's Remotion fallback **on macOS**. I
 Use `npm run doctor` without `--demo` for your selected production backend: it follows `TTS_BACKEND`, defaulting to CosyVoice. Doctor checks local prerequisites and exported configuration; it does not authenticate with a provider or generate narration. See [setup and doctor](skills/video-explainer/references/setup-and-doctor.md).
 
 > Editing scripts or compositions? Read [docs/DESIGN.md](docs/DESIGN.md) first — it's the design system contract.
+
+## Check inputs and add an optional watermark
+
+Before TTS, run `scripts/preflight_check.py` offline to check canvas settings, durations, narration pacing, local media paths and the structure of any `motion-storyboard.json`. Warnings allow the check to pass. Errors exit with code 2. Production storyboard and independent review gates still apply.
+
+```bash
+npm run preflight -- examples/video-explainer-demo
+python3 scripts/preflight_check.py examples/video-explainer-demo/script.json --json
+```
+
+Check proposed settings with `--watermark-text`, `--watermark-opacity`, `--watermark-position` and `--watermark-backend`. **Watermarking is off by default.** To sign a rendered file, run this separate step before final QA and review.
+
+```bash
+python3 scripts/brand_watermark.py out/full.mp4 -o out/signed.mp4 --watermark-text "My Studio"
+```
+
+`--backend auto` uses ffmpeg’s `drawtext` when available. On builds without it, including some macOS Homebrew builds, Pillow draws a transparent PNG and ffmpeg composites it with `overlay`. Only this fallback needs `pip install Pillow`. Both paths copy audio unchanged. Use `--dry-run` to see the selected backend and `--font` to supply a CJK font. Verify and review the signed MP4.
 
 ## Final release gate
 
@@ -328,25 +347,13 @@ Unscheduled ideas below need evidence of demand.
 **API** (planned)
 - REST endpoint for render-as-a-service — POST a script, receive an MP4
 
-## What's next
+## Community & Contact
 
-- ⭐ If this kit is useful, a star helps other people find it.
-- 🐦 Follow [@runes_leo](https://x.com/runes_leo) for demos, updates and new open-source tools.
-- 📣 Release notes and tool updates: [Leo Labs Alpha on Telegram](https://t.me/runesgangalpha)
-- 💬 Discussion: [Leo Labs group on Telegram](https://t.me/runesgang) (join via [@RunesgangGuard_bot](https://t.me/RunesgangGuard_bot) verification, or start at [join.leolabs.me](https://join.leolabs.me))
-- 🌐 More tools and writing: [leolabs.me](https://leolabs.me?utm_source=github_cvk_cta)
+Leo is an independent AI and crypto developer building data and trading systems with Claude Code and Codex.
 
-**Want a video made for you, or help setting up the pipeline?** For custom explainer / demo videos, pipeline setup, or hosted rendering once it's available, email **hello@leolabs.me** with "video-kit" in the subject and a short note on what you want to make. The kit itself stays free and MIT-licensed.
-
-## About the author
-
-*Leo ([@runes_leo](https://x.com/runes_leo)) — AI × Crypto independent builder. Trading on [Polymarket](https://polymarket.com/?r=githuball&via=runes-leo&utm_source=github&utm_content=claude-video-kit), building data and trading systems with Claude Code and Codex.*
-
-[leolabs.me](https://leolabs.me) — writing · community · open-source tools · indie projects · all platforms.
-
-[X Subscription](https://x.com/runes_leo/creator-subscriptions/subscribe) — paid content weekly, or just buy me a coffee 😁
-
-*Learn in public, Build in public.*
+- Find demos and articles on X [@runes_leo](https://x.com/runes_leo) and [leolabs.me](https://leolabs.me).
+- Follow [Leo Labs Alpha](https://t.me/runesgangalpha) for release notes or join the [Telegram group](https://t.me/runesgang) for discussion.
+- For custom videos or pipeline setup, email [hello@leolabs.me](mailto:hello@leolabs.me) with `video-kit` in the subject and a short description of what you want to make.
 
 ## Data and network access
 
