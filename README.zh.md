@@ -5,14 +5,9 @@ _原名 `claude-video-kit`，旧链接会自动跳转到这里。_
 [![HOL registry trust and scan](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dleo%252Fvideo-explainer-kit%26metric%3Drelease)](https://hol.org/registry/plugins/leo%2Fvideo-explainer-kit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**给一份 brief、一段脚本或一个已有 MP4，让你的 AI Agent 做出经过审核、带旁白的 9:16 竖屏视频——每一步检查都有回执。**
+**用 Claude Code、Codex 或 Cursor，把一份需求、一段脚本或已有 MP4 做成带旁白和字幕的 9:16 技术讲解或产品演示。**
 
-面向 Claude Code、Codex、Cursor 等 AI Agent 的视频制作工具包，适合：
-
-- **讲解短视频**：研究或技术话题 → 带旁白和字幕的竖屏讲解。
-- **产品 / 发布演示**：用一条竖屏短视频，一步步展示工具能做什么。
-
-它可以按现有能力选择直接生成、Agent 组合工具，或本仓库的确定性回退管线（TTS + 字幕对齐 + Remotion）。出片前，验证和独立审核都会绑定到最终 MP4。Skill 不上传、不发帖。
+`video-explainer` 可以直接生成视频、编排现有工具，或在本地用 TTS、字幕对齐和 Remotion 渲染。你可以在配音前检查脚本和素材，交付时用回执确认独立审核针对的是哪一份 MP4。
 
 <!-- 首屏演示 GIF 待录制（演示素材清单 #1）。录好后加入：assets/cvk-hero-demo.gif -->
 <!-- <p align="center"><img src="assets/cvk-hero-demo.gif" alt="brief、分镜、审核回执、带旁白的 9:16 视频" width="420"></p> -->
@@ -21,18 +16,25 @@ _原名 `claude-video-kit`，旧链接会自动跳转到这里。_
 
 这是我自己做视频用的管线。第一条发出去之后有人问「这怎么做的」，于是抽出来开源。
 
-**适合谁：** 使用 Claude Code、Codex、Cursor 等 AI Agent 制作研究或技术解说视频、产品演示，并希望流程可复现、成品可独立验收的人。  
-**不适合谁：** 期待托管式视频编辑器、Claude 专属 API 产品，或「输入选题 → 保证产出精美 AI 视频」的一键工厂。本仓库提供本地 Remotion 回退和验收工具，**不内置视频生成模型**。
+本地管线可复现，视频生成模型需自行接入。
 
 > **[v0.3.0-rc.3](https://github.com/runesleo/agent-video-kit/releases/tag/v0.3.0-rc.3)（公开候选版）：** 可安装 `video-explainer` Skill。`legacy_remotion` 路线的渲染前审稿必须绑定当前 `script.json`；所有制作路线都需要针对最终 MP4 进行验证和独立审核。Skill 不上传、不发帖。
 
-## 一步装好
+## 30 秒上手：离线检查示例
 
-把下面这句话粘给你的 AI（Claude Code、Codex、Cursor 等）：
+装好 Git 和 Python 3 后，运行下面三行命令。无需 API key、Node.js 或 ffmpeg。
 
-> Set up claude-video-kit on this computer by following the official instructions at https://github.com/runesleo/agent-video-kit/blob/main/install.md.
+```bash
+git clone https://github.com/runesleo/agent-video-kit.git
+cd agent-video-kit
+python3 scripts/preflight_check.py examples/video-explainer-demo
+```
 
-它会克隆仓库，装好渲染依赖和 Skill，跑一遍只读的 doctor 自检，并在 macOS 上陪你生成一条免 key 的演示视频。它照着做的步骤写在 [install.md](./install.md)；想手动装，看下面。
+看到 `Preflight PASS` 就表示示例脚本通过了离线检查。换成你的项目目录或 `script.json` 也可以。要生成第一条视频，请按下方步骤安装，或把这句话发给你的 Agent：
+
+> Set up agent-video-kit on this computer by following the official instructions at https://github.com/runesleo/agent-video-kit/blob/main/install.md.
+
+Agent 会按 [install.md](./install.md) 安装仓库、渲染依赖和 Skill，运行只读自检，并在 macOS 上生成免 key 演示视频。
 
 ## 作为插件安装
 
@@ -54,11 +56,11 @@ _原名 `claude-video-kit`，旧链接会自动跳转到这里。_
 
 两种入口指向同一份源码。推荐的 Agent Skill 安装方式见下方 `npx skills add`，它们均不会自动安装本地渲染依赖。
 
-## 最快跑出第一条：Agent Skill
+## 在 macOS 上渲染免 key 演示
+
+在上面克隆的仓库根目录运行，需 Node.js 20+、npm、ffmpeg 和 ffprobe。
 
 ```bash
-git clone https://github.com/runesleo/claude-video-kit.git
-cd claude-video-kit
 npm ci --prefix remotion
 npx skills add runesleo/claude-video-kit --skill video-explainer
 npm run doctor -- --demo
@@ -74,6 +76,23 @@ npm run demo   # 仅适用于带 macOS say 的免 key 演示；自动创建时�
 
 **横屏 8–15 分钟长视频**（HyperFrames + CosyVoice + 逐镜验收）见 **[docs/LONGFORM_HYPERFRAMES_PIPELINE.md](./docs/LONGFORM_HYPERFRAMES_PIPELINE.md)** — 编排脚本在生产 long-form workspace，本仓库提供 TTS / align / 分发等共用模块。  
 → 2026-05-26：**[可考虑升级](./docs/UPGRADE-NOTE-2026-05-26.md)**（编排已在生产 long-form workflow；kit 侧主要是 TTS/文档/slide-review 同步）。
+
+## 渲染前预检与可选水印
+
+配音前运行 `scripts/preflight_check.py`，离线检查画幅、时长、旁白节奏、本地素材路径，以及项目中已有的 `motion-storyboard.json` 结构。警告不阻断，错误返回退出码 2。正式渲染仍须通过分镜门禁和独立审核。
+
+```bash
+npm run preflight -- examples/video-explainer-demo
+python3 scripts/preflight_check.py examples/video-explainer-demo/script.json --json
+```
+
+可用 `--watermark-text`、`--watermark-opacity`、`--watermark-position` 和 `--watermark-backend` 预检水印参数。**默认不加水印**。如需角标，请在最终验收前单独运行：
+
+```bash
+python3 scripts/brand_watermark.py out/full.mp4 -o out/signed.mp4 --watermark-text "My Studio"
+```
+
+`--backend auto` 优先用 ffmpeg 的 `drawtext`。若当前版本缺少此滤镜（例如部分 macOS Homebrew 构建），脚本会用 Pillow 生成透明 PNG，再用 `overlay` 合成，音轨原样复制。仅此路径需要 `pip install Pillow`。用 `--dry-run` 查看所选后端，中文可用 `--font` 指定字体。对加水印后的 MP4 重新验收。
 
 ## 核心能力
 
@@ -332,25 +351,13 @@ Remotion 渲染阶段直接烧进画面的，不走 srt，所以大部分用户�
 **服务化**（规划中）
 - REST 接口 — POST 一份脚本，返回 MP4 文件
 
-## 接下来
+## 社区与联系
 
-- ⭐ 如果这个工具包对你有用，点个 Star 能让更多人看到它。
-- 🐦 关注 [@runes_leo](https://x.com/runes_leo)，看演示、更新和新的开源工具。
-- 📣 版本与工具更新：[Telegram 频道 Leo Labs Alpha](https://t.me/runesgangalpha)
-- 💬 交流讨论：[Telegram 群 Leo Labs](https://t.me/runesgang)（入群需先通过 [@RunesgangGuard_bot](https://t.me/RunesgangGuard_bot) 验证，或从 [join.leolabs.me](https://join.leolabs.me) 进入）
-- 🌐 更多工具和文章：[leolabs.me](https://leolabs.me?utm_source=github_cvk_cta)
+Leo 是 AI 与加密领域的独立开发者，用 Claude Code 和 Codex 搭建数据分析与交易系统。
 
-**想让我帮你做视频，或者帮你把这条管线搭起来？** 定制讲解 / 演示视频、管线搭建，或后续的托管渲染，可以发邮件到 **hello@leolabs.me**（标题写“video-kit”，简单说明想做什么），或加商务微信 **LeolabsAI**。工具包本身保持免费、MIT 开源。
-
-## 关于作者
-
-*关于作者：Leo（[@runes_leo](https://x.com/runes_leo)），AI x Crypto 独立构建者。在 [Polymarket](https://polymarket.com/?r=githuball&via=runes-leo&utm_source=github&utm_content=claude-video-kit) 做量化交易，用 Claude Code 和 Codex 搭建数据分析与自动化交易系统。*
-
-[leolabs.me](https://leolabs.me)：文章 · 社群 · 开源工具 · 独立项目 · 全平台账号
-
-[X 订阅](https://x.com/runes_leo/creator-subscriptions/subscribe)：付费内容周更，或请我喝杯咖啡 😁
-
-*Learn in public, Build in public.*
+- 演示与文章：[X @runes_leo](https://x.com/runes_leo) · [leolabs.me](https://leolabs.me)
+- Telegram：[Leo Labs Alpha 频道](https://t.me/runesgangalpha) · [交流群](https://t.me/runesgang)
+- 定制视频或管线搭建：[hello@leolabs.me](mailto:hello@leolabs.me) · 工作微信 **LeolabsAI**。请简述想做的视频，邮件标题可写 `video-kit`。
 
 ## 数据与网络访问
 
