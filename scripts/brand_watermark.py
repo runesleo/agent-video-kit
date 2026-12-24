@@ -129,12 +129,19 @@ def escape_filter_path(path: str) -> str:
 
 def probe(path: Path) -> dict:
     proc = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
-                           "stream=codec_type,width,height:format=duration", "-of", "json", str(path)],
+                           "stream=codec_type,width,height:stream_side_data=rotation:stream_tags=rotate:format=duration",
+                           "-of", "json", str(path)],
                           capture_output=True, text=True)
     try:
         data = json.loads(proc.stdout)
         v = next(s for s in data["streams"] if s.get("codec_type") == "video")
-        return {"width": int(v["width"]), "height": int(v["height"]),
+        width, height = int(v["width"]), int(v["height"])
+        # FFmpeg autorotates the main input before applying the PNG overlay.
+        rotation = next((d["rotation"] for d in v.get("side_data_list", []) if "rotation" in d),
+                        v.get("tags", {}).get("rotate", 0))
+        if float(rotation) % 180 == 90:
+            width, height = height, width
+        return {"width": width, "height": height,
                 "has_audio": any(s.get("codec_type") == "audio" for s in data["streams"]),
                 "duration": float(data.get("format", {}).get("duration") or 0)}
     except Exception:

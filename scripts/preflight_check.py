@@ -100,7 +100,15 @@ class Preflight:
         if not positive(data.get("fps", 30)):
             self.issue("invalid_fps", "fps", "Invalid frame rate.", "Use a positive number.")
             return 30
-        return effective_canvas(dict(data, preset=preset))["fps"]
+        canvas = effective_canvas(dict(data, preset=preset))
+        if "slides" in data and preset and data.get("fps", canvas["fps"]) != canvas["fps"]:
+            self.issue("canvas_conflict", "fps", "Script and preset frame rates differ.",
+                       f"Remove fps or set it to {canvas['fps']} to keep audio in sync.")
+        if ("slides" in data and not preset and "width" not in data and "height" not in data
+                and formats and formats[0][1] == "landscape"):
+            self.issue("canvas_conflict", formats[0][0], "The renderer defaults to portrait.",
+                       "Set width and height explicitly or use a landscape preset.")
+        return canvas["fps"]
 
     def media(self, obj, prefix):
         for key, value in obj.items():
