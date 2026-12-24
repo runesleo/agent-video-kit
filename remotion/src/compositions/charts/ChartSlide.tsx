@@ -24,19 +24,23 @@
  *   }
  *
  * `kind: "line"` uses the same `items` as ordered points and reveals an SVG path.
+ * Supply at least one nonblank label and finite signed value. Decimal places
+ * must be an integer from 0 to 100, the range supported by Number.toFixed.
  */
 import React from "react";
-import { AbsoluteFill, interpolate } from "remotion";
-import { ChartFrame, DS, useCountUp, useGrow } from "./chartBase";
+import { AbsoluteFill, Easing, useCurrentFrame, useVideoConfig } from "remotion";
+import { ChartFrame, DS } from "./chartBase";
 import {
   ChartDatum,
   ChartKind,
   chartToneColor,
+  chartYScale,
   DEFAULT_CHART_PLOT,
   layoutBars,
   linePoints,
   polylineLength,
   polylinePath,
+  validateChart,
 } from "./chartGeometry";
 
 export type ChartItem = ChartDatum;
@@ -50,17 +54,34 @@ const palette = {
   neutral: NEUTRAL,
 };
 
+const easeGrow = Easing.out(Easing.cubic);
+
+const useChartAnimation = (kind: ChartKind, count: number) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  // Sequence frames are zero-based. Hold the finished chart for the last 10%.
+  const finish = Math.floor((durationInFrames - 1) * 0.9);
+  const countFrames = Math.min(24, Math.ceil(finish * 0.6));
+  const delay = (i: number) => kind === "line" ? 10 + i * 5 : 8 + i * 6;
+  const delayScale = Math.min(1, (finish - countFrames) / delay(count - 1));
+  const progress = (start: number) => {
+    if (frame >= finish) return 1;
+    return Math.max(0, Math.min(1, (frame - start * delayScale) / countFrames));
+  };
+  return { item: (i: number) => progress(delay(i)), path: progress(8) };
+};
+
 const SvgBar: React.FC<{
   item: ChartItem;
   layout: ReturnType<typeof layoutBars>[number];
-  delay: number;
+  progress: number;
   unit: string;
   decimals: number;
-}> = ({ item, layout, delay, unit, decimals }) => {
-  const grow = useGrow(delay);
-  const counted = useCountUp(item.value, delay);
-  const height = interpolate(grow, [0, 1], [0, layout.fullHeight]);
-  const y = layout.y + (layout.fullHeight - height);
+}> = ({ item, layout, progress, unit, decimals }) => {
+  const grow = easeGrow(progress);
+  const counted = item.value * progress;
+  const height = grow * layout.fullHeight;
+  const y = item.value < 0 ? layout.y : layout.y + (layout.fullHeight - height);
   const color = chartToneColor(item.tone, palette);
 
   return (
@@ -103,25 +124,26 @@ const SvgBar: React.FC<{
   );
 };
 
-/** Line markers must not call hooks inside `.map` of the parent — wrap each point. */
 const LinePoint: React.FC<{
   item: ChartItem;
   point: { x: number; y: number };
-  delay: number;
+  progress: number;
   color: string;
   unit: string;
   decimals: number;
-}> = ({ item, point, delay, color, unit, decimals }) => {
-  const pointGrow = useGrow(delay);
-  const counted = useCountUp(item.value, delay);
+}> = ({ item, point, progress, color, unit, decimals }) => {
+  const counted = item.value * progress;
   return (
-    <g opacity={pointGrow}>
+    <g opacity={easeGrow(progress)}>
       <circle cx={point.x} cy={point.y} r={10} fill={color} />
       <text
         x={point.x}
         y={point.y - 22}
         textAnchor="middle"
         fill={DS.text}
+        paintOrder="stroke"
+        stroke={DS.canvas}
+        strokeWidth={6}
         fontSize={26}
         fontWeight={700}
         fontFamily={DS.mono}
@@ -145,14 +167,14 @@ const LinePoint: React.FC<{
 
 const SvgLineChart: React.FC<{
   items: ChartItem[];
+  points: ReturnType<typeof linePoints>;
+  animation: ReturnType<typeof useChartAnimation>;
   unit: string;
   decimals: number;
-}> = ({ items, unit, decimals }) => {
-  const grow = useGrow(8);
-  const points = linePoints(items, DEFAULT_CHART_PLOT);
+}> = ({ items, points, animation, unit, decimals }) => {
   const d = polylinePath(points);
   const totalLen = Math.max(polylineLength(points), 1);
-  const dashOffset = interpolate(grow, [0, 1], [totalLen, 0]);
+  const dashOffset = (1 - easeGrow(animation.path)) * totalLen;
   const color = chartToneColor(
     items.find((item) => item.tone && item.tone !== "neutral")?.tone ?? "accent",
     palette,
@@ -175,7 +197,7 @@ const SvgLineChart: React.FC<{
           key={`${items[i].label}-${i}`}
           item={items[i]}
           point={point}
-          delay={10 + i * 5}
+          progress={animation.item(i)}
           color={color}
           unit={unit}
           decimals={decimals}
@@ -208,8 +230,10 @@ export const ChartSlide: React.FC<{
   unit = "",
   decimals = 1,
 }) => {
+  validateChart(items, kind, unit, decimals);
   const plot = DEFAULT_CHART_PLOT;
-  const bars = layoutBars(items, plot);
+  const scaleY = chartYScale(items, plot);
+  const animation = useChartAnimation(kind, items.length);
 
   return (
     <AbsoluteFill>
@@ -232,21 +256,27 @@ export const ChartSlide: React.FC<{
           {/* baseline */}
           <line
             x1={plot.padLeft}
-            y1={plot.height - plot.padBottom}
+            y1={scaleY(0)}
             x2={plot.width - plot.padRight}
-            y2={plot.height - plot.padBottom}
+            y2={scaleY(0)}
             stroke={DS.panel}
             strokeWidth={3}
           />
           {kind === "line" ? (
-            <SvgLineChart items={items} unit={unit} decimals={decimals} />
+            <SvgLineChart
+              items={items}
+              points={linePoints(items, plot, scaleY)}
+              animation={animation}
+              unit={unit}
+              decimals={decimals}
+            />
           ) : (
-            bars.map((layout, i) => (
+            layoutBars(items, plot, scaleY).map((layout, i) => (
               <SvgBar
                 key={`${items[i].label}-${i}`}
                 item={items[i]}
                 layout={layout}
-                delay={8 + i * 6}
+                progress={animation.item(i)}
                 unit={unit}
                 decimals={decimals}
               />

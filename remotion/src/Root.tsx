@@ -311,17 +311,17 @@ const Main: React.FC<Metadata> = (meta) => {
                 bullets={slide.bullets}
               />
             )}
-            {slide.type === "chart" && slide.chart?.items && (
+            {slide.type === "chart" && (
               <ChartSlide
                 slideNumber={slideNumber}
                 totalSlides={total}
                 title={slide.title ?? ""}
                 subtitle={slide.subtitle}
                 footnote={slide.footnote}
-                kind={slide.chart.kind}
-                items={slide.chart.items}
-                unit={slide.chart.unit}
-                decimals={slide.chart.decimals}
+                kind={slide.chart?.kind}
+                items={slide.chart?.items ?? []}
+                unit={slide.chart?.unit}
+                decimals={slide.chart?.decimals}
               />
             )}
             {slide.type === "barCompare" && slide.chart?.items && (

@@ -5,10 +5,12 @@
 
 export type ChartKind = "bar" | "line";
 
+const CHART_TONES = ["accent", "invalid", "verified", "neutral"] as const;
+
 export type ChartDatum = {
   label: string;
   value: number;
-  tone?: "accent" | "invalid" | "verified" | "neutral";
+  tone?: (typeof CHART_TONES)[number];
   note?: string;
 };
 
@@ -31,33 +33,58 @@ export const DEFAULT_CHART_PLOT: ChartPlotBox = {
 };
 
 export const chartToneColor = (
-  tone: ChartDatum["tone"] | undefined,
-  palette: {
-    accent: string;
-    invalid: string;
-    verified: string;
-    neutral: string;
-  },
+  tone: ChartDatum["tone"] = "neutral",
+  palette: Record<(typeof CHART_TONES)[number], string>,
 ): string => {
-  switch (tone) {
-    case "accent":
-      return palette.accent;
-    case "invalid":
-      return palette.invalid;
-    case "verified":
-      return palette.verified;
-    case "neutral":
-    case undefined:
-      return palette.neutral;
-    default: {
-      const _exhaustive: never = tone;
-      return _exhaustive;
+  if (!CHART_TONES.includes(tone)) throw new Error("Unknown chart tone");
+  return palette[tone];
+};
+
+/** Validate script.json at runtime, including tones unused by a line's stroke. */
+export const validateChart = (
+  items: ChartDatum[],
+  kind: ChartKind,
+  unit: string,
+  decimals: number,
+) => {
+  if (!Array.isArray(items) || !items.length) {
+    throw new Error("chart.items must be a nonempty array");
+  }
+  if (kind !== "bar" && kind !== "line") throw new Error("chart.kind must be bar or line");
+  if (typeof unit !== "string") throw new Error("chart.unit must be a string");
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 100) {
+    throw new Error("chart.decimals must be an integer from 0 to 100");
+  }
+  for (const [i, item] of items.entries()) {
+    if (typeof item?.label !== "string" || !item.label.trim()) {
+      throw new Error(`chart.items[${i}].label must be a nonempty string`);
+    }
+    if (!Number.isFinite(item.value)) {
+      throw new Error(`chart.items[${i}].value must be finite`);
+    }
+    if (item.tone !== undefined && !CHART_TONES.includes(item.tone)) {
+      throw new Error(`Unknown chart.items[${i}].tone`);
     }
   }
 };
 
+/** Largest magnitude for normalization, with a nonzero divisor for all-zero data. */
 export const maxChartValue = (items: ChartDatum[]): number =>
-  Math.max(...items.map((item) => item.value), 1);
+  items.reduce((max, item) => Math.max(max, Math.abs(item.value)), 0) || 1;
+
+/** Include zero and normalize before subtracting so opposite finite extremes fit. */
+export const chartYScale = (items: ChartDatum[], plot: ChartPlotBox) => {
+  const magnitude = maxChartValue(items);
+  let min = 0;
+  let max = 0;
+  for (const { value } of items) {
+    min = Math.min(min, value / magnitude);
+    max = Math.max(max, value / magnitude);
+  }
+  const innerH = plot.height - plot.padTop - plot.padBottom;
+  const span = max - min || 1;
+  return (value: number) => plot.padTop + (1 - (value / magnitude - min) / span) * innerH;
+};
 
 export type BarLayout = {
   x: number;
@@ -72,24 +99,23 @@ export type BarLayout = {
 export const layoutBars = (
   items: ChartDatum[],
   plot: ChartPlotBox = DEFAULT_CHART_PLOT,
+  scaleY = chartYScale(items, plot),
 ): BarLayout[] => {
-  const { width, height, padLeft, padRight, padTop, padBottom } = plot;
+  const { width, height, padLeft, padRight, padBottom } = plot;
   const innerW = width - padLeft - padRight;
-  const innerH = height - padTop - padBottom;
-  const max = maxChartValue(items);
+  const zeroY = scaleY(0);
   const n = Math.max(items.length, 1);
   const gap = Math.min(36, innerW / (n * 4));
   const barW = (innerW - gap * (n - 1)) / n;
 
   return items.map((item, i) => {
-    const fullHeight = (item.value / max) * innerH;
+    const valueY = scaleY(item.value);
     const x = padLeft + i * (barW + gap);
-    const y = padTop + (innerH - fullHeight);
     return {
       x,
-      y,
+      y: Math.min(zeroY, valueY),
       width: barW,
-      fullHeight,
+      fullHeight: Math.abs(valueY - zeroY),
       labelX: x + barW / 2,
       labelY: height - padBottom + 36,
     };
@@ -100,17 +126,15 @@ export const layoutBars = (
 export const linePoints = (
   items: ChartDatum[],
   plot: ChartPlotBox = DEFAULT_CHART_PLOT,
+  scaleY = chartYScale(items, plot),
 ): Array<{ x: number; y: number }> => {
-  const { width, height, padLeft, padRight, padTop, padBottom } = plot;
+  const { width, padLeft, padRight } = plot;
   const innerW = width - padLeft - padRight;
-  const innerH = height - padTop - padBottom;
-  const max = maxChartValue(items);
   const n = Math.max(items.length, 1);
 
   return items.map((item, i) => {
     const x = n === 1 ? padLeft + innerW / 2 : padLeft + (i / (n - 1)) * innerW;
-    const y = padTop + (1 - item.value / max) * innerH;
-    return { x, y };
+    return { x, y: scaleY(item.value) };
   });
 };
 
