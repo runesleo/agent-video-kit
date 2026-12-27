@@ -14,6 +14,8 @@ _原名 `claude-video-kit`，旧链接会自动跳转到这里。_
 
 [English](./README.md) · **中文**
 
+想把一条母内容拆成多平台视频？[查看 AI 内容视频工作流模板与远程代搭](https://leolabs.me/workflows?utm_source=github&utm_medium=readme&utm_campaign=agent-video-kit) · 微信 LeolabsAI，备注「video-kit」。
+
 这是我自己做视频用的管线。第一条发出去之后有人问「这怎么做的」，于是抽出来开源。
 
 本地管线可复现，视频生成模型需自行接入。
@@ -50,7 +52,7 @@ Agent 会按 [install.md](./install.md) 安装仓库、渲染依赖和 Skill，�
 原有 [runesleo/x-reader](https://github.com/runesleo/x-reader) marketplace 继续维护，使用精确提交锁定插件版本。为修复 HOL 目录从源码仓库安装的路径，同一个仓库现在也提供只有这一条插件的兼容 marketplace（**不是第二套代码**）：
 
 ```text
-/plugin marketplace add runesleo/claude-video-kit
+/plugin marketplace add runesleo/agent-video-kit
 /plugin install video-explainer-kit@video-explainer
 ```
 
@@ -62,7 +64,7 @@ Agent 会按 [install.md](./install.md) 安装仓库、渲染依赖和 Skill，�
 
 ```bash
 npm ci --prefix remotion
-npx skills add runesleo/claude-video-kit --skill video-explainer
+npx skills add runesleo/agent-video-kit --skill video-explainer
 npm run doctor -- --demo
 npm run demo   # 仅适用于带 macOS say 的免 key 演示；自动创建时间戳输出目录
 
@@ -146,8 +148,8 @@ npm run demo
 ## 安装
 
 ```bash
-git clone https://github.com/runesleo/claude-video-kit.git
-cd claude-video-kit
+git clone https://github.com/runesleo/agent-video-kit.git
+cd agent-video-kit
 cd remotion && npm install && cd ..
 pip install -r scripts/requirements.txt
 cp .env.example .env   # 可选：只有主动选用对应供应商时才填写

@@ -14,6 +14,8 @@ Start with a brief, a script or an existing MP4. The `video-explainer` Skill can
 
 **English** · [中文](./README.zh.md) · [Quickstart](docs/quickstart.md)
 
+Need a repeatable video production workflow? [Explore paid templates and setup (Chinese)](https://leolabs.me/workflows?utm_source=github&utm_medium=readme&utm_campaign=agent-video-kit) or email hello@leolabs.me with “video-kit”.
+
 The local pipeline is reproducible. Bring your own model for direct video generation.
 
 > **[v0.3.0-rc.3](https://github.com/runesleo/agent-video-kit/releases/tag/v0.3.0-rc.3) (public release candidate):** installable `video-explainer` Agent Skill. The `legacy_remotion` path requires an independent, script-hash-bound pre-render review; every strategy requires verification and an independent review bound to the exact final MP4. The Skill never uploads or publishes.
@@ -48,7 +50,7 @@ The [setup instructions](./install.md) cover cloning the repo, installing render
 The existing [runesleo/x-reader](https://github.com/runesleo/x-reader) marketplace remains supported and pins release commits. To make the HOL directory's one-repository install route work, this same source repository also provides a single-entry compatibility marketplace (no second codebase):
 
 ```text
-/plugin marketplace add runesleo/claude-video-kit
+/plugin marketplace add runesleo/agent-video-kit
 /plugin install video-explainer-kit@video-explainer
 ```
 
@@ -60,7 +62,7 @@ From the clone above, run these commands with Node.js 20+, npm, ffmpeg and ffpro
 
 ```bash
 npm ci --prefix remotion
-npx skills add runesleo/claude-video-kit --skill video-explainer
+npx skills add runesleo/agent-video-kit --skill video-explainer
 npm run doctor -- --demo
 npm run demo   # macOS + built-in say only; writes a new timestamped demo folder
 
@@ -153,8 +155,8 @@ npm run demo
 
 **Clone and install:**
 ```bash
-git clone https://github.com/runesleo/claude-video-kit.git
-cd claude-video-kit
+git clone https://github.com/runesleo/agent-video-kit.git
+cd agent-video-kit
 cd remotion && npm install && cd ..
 pip install -r scripts/requirements.txt
 cp .env.example .env   # optional: only if you choose a provider that reads these settings
