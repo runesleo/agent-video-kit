@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 # Types that put real, data-driven graphics on screen.
-CHART_TYPES = {"barCompare", "rangeSpan", "scatter", "dualColumn", "thresholdGrid"}
+CHART_TYPES = {"chart", "barCompare", "rangeSpan", "scatter", "dualColumn", "thresholdGrid"}
 # 结构镜：开场、结尾、转场。每条片子必有，不是"本可用图表却用了文字"。
 # 把它们计入纯文字卡会让任何片子都超标 —— 一条 15 镜的片子光开场+结尾+转场就占 20%。
 STRUCTURAL_TYPES = {"cover", "transition"}
@@ -27,6 +27,31 @@ STRUCTURAL_TYPES = {"cover", "transition"}
 TEXT_TYPES = {"content", "text", "code"}
 # Tables sit in between: real numbers, but laid out as text.
 TABLE_TYPES = {"table", "formula"}
+
+
+def chart_error(chart) -> str | None:
+    """Keep generic SVG charts in sync with validateChart in chartGeometry.ts."""
+    items = chart.get("items") if isinstance(chart, dict) else None
+    if not isinstance(items, list) or not items:
+        return "chart.items 必须是非空数组"
+    if chart.get("kind", "bar") not in ("bar", "line"):
+        return "chart.kind 必须是 bar 或 line"
+    if not isinstance(chart.get("unit", ""), str):
+        return "chart.unit 必须是字符串"
+    decimals = chart.get("decimals", 1)
+    if type(decimals) not in (int, float) or not 0 <= decimals <= 100 or decimals != int(decimals):
+        return "chart.decimals 必须是 0 到 100 的整数"
+    for i, item in enumerate(items):
+        label = item.get("label") if isinstance(item, dict) else None
+        if not isinstance(label, str) or not label.strip():
+            return f"chart.items[{i}].label 必须是非空字符串"
+        value = item.get("value")
+        # JSON booleans are Python integers, and large integers can exceed JS Number.
+        if type(value) not in (int, float) or not -sys.float_info.max <= value <= sys.float_info.max:
+            return f"chart.items[{i}].value 必须是有限数字"
+        if "tone" in item and item["tone"] not in ("accent", "invalid", "verified", "neutral"):
+            return f"chart.items[{i}].tone 必须是 accent、invalid、verified 或 neutral"
+    return None
 
 
 def parse_gate(gate_path: Path) -> dict:
@@ -71,7 +96,17 @@ def main() -> int:
 
     slides = json.loads(script_path.read_text()).get("slides", [])
     n = len(slides) or 1
-    charts = [s for s in slides if s.get("type") in CHART_TYPES]
+    violations = []
+    valid_types = []
+    for i, slide in enumerate(slides, 1):
+        slide_type = slide.get("type")
+        if slide_type == "chart":
+            error = chart_error(slide.get("chart"))
+            if error:
+                violations.append(f"第 {i} 镜：{error}")
+                continue
+        valid_types.append(slide_type)
+    charts = [t for t in valid_types if t in CHART_TYPES]
     texts = [s for s in slides if s.get("type") in TEXT_TYPES]
     tables = [s for s in slides if s.get("type") in TABLE_TYPES]
     structural = [s for s in slides if s.get("type") in STRUCTURAL_TYPES]
@@ -85,15 +120,13 @@ def main() -> int:
           f"表格/公式 {len(tables)} ({len(tables)/n*100:.0f}%) · "
           f"纯文字 {len(texts)} ({text_pct:.0f}%) · "
           f"结构镜 {len(structural)}（开场/结尾/转场，不计入纯文字卡）")
-    if not gate:
+    if not gate and not violations:
         print("PREPRODUCTION-GATE.md 未声明画面构成 → 无约束可检")
         return 0
 
-    violations = []
-
     # 清单判据优先：逐项确认，缺哪项报哪项
     if "required_types" in gate:
-        present = {s.get("type") for s in slides}
+        present = set(valid_types)
         missing = [t for t in gate["required_types"] if t not in present]
         print(f"gate 清单：{len(gate['required_types'])} 项必需画面 · "
               f"已实现 {len(gate['required_types']) - len(missing)} 项")
