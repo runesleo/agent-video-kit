@@ -7,7 +7,7 @@ Use this reference for a new machine or a blocked doctor result.
 Recommended Skill-only installation:
 
 ```bash
-npx skills add runesleo/claude-video-kit --skill video-explainer
+npx skills add runesleo/agent-video-kit --skill video-explainer
 ```
 
 For Claude Code plugins, register the existing marketplace and install its entry:
@@ -17,7 +17,7 @@ For Claude Code plugins, register the existing marketplace and install its entry
 /plugin install video-explainer-kit@runesleo
 ```
 
-The source repository also includes a one-entry Claude Code marketplace for HOL directory installs: `/plugin marketplace add runesleo/claude-video-kit` followed by `/plugin install video-explainer-kit@video-explainer`. Both marketplaces install the same plugin source; the existing `runesleo/x-reader` entry continues to pin releases. These commands do not install rendering dependencies. Run the local commands below from a clone of the kit repository.
+The source repository also includes a one-entry Claude Code marketplace for HOL directory installs: `/plugin marketplace add runesleo/agent-video-kit` followed by `/plugin install video-explainer-kit@video-explainer`. Both marketplaces install the same plugin source; the existing `runesleo/x-reader` entry continues to pin releases. These commands do not install rendering dependencies. Run the local commands below from a clone of the kit repository.
 
 ## Runtime prerequisites
 

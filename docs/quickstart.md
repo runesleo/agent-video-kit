@@ -14,13 +14,13 @@ This repository provides the `video-explainer` Agent Skill, a deterministic Remo
 ## 1. First success on macOS (no API keys)
 
 ```bash
-git clone https://github.com/runesleo/claude-video-kit.git
-cd claude-video-kit
+git clone https://github.com/runesleo/agent-video-kit.git
+cd agent-video-kit
 npm ci --prefix remotion
 python3 -m pip install -r scripts/requirements.txt
 
 # Optional: register the Agent Skill with your coding agent.
-npx skills add runesleo/claude-video-kit --skill video-explainer
+npx skills add runesleo/agent-video-kit --skill video-explainer
 
 npm run doctor -- --demo
 npm run demo
@@ -32,7 +32,7 @@ npm run demo
 
 On Linux/Windows, `npm run demo` is **not a supported first-run path**, even if Fish Audio credentials exist: demo mode explicitly clears them and expects macOS `say`. Do not claim a successful cross-platform no-key demo from a passing `doctor`.
 
-For Claude Code plugin installation, use the existing pinned marketplace: `/plugin marketplace add runesleo/x-reader`, then `/plugin install video-explainer-kit@runesleo`. The kit repository also carries a one-entry compatibility marketplace for HOL installs: `/plugin marketplace add runesleo/claude-video-kit`, then `/plugin install video-explainer-kit@video-explainer`. Both route to the same source. The `npx skills add` route above remains the recommended Skill-only installation.
+For Claude Code plugin installation, use the existing pinned marketplace: `/plugin marketplace add runesleo/x-reader`, then `/plugin install video-explainer-kit@runesleo`. The kit repository also carries a one-entry compatibility marketplace for HOL installs: `/plugin marketplace add runesleo/agent-video-kit`, then `/plugin install video-explainer-kit@video-explainer`. Both route to the same source. The `npx skills add` route above remains the recommended Skill-only installation.
 
 ## 2. Produce your own reviewed explainer
 

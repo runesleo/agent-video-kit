@@ -32,11 +32,11 @@ All three strategies converge on objective MP4 verification plus an independent 
 
 ## Install
 
-The deterministic fallback orchestrates a local clone of `claude-video-kit`; it does not bundle the renderer. From the repository root, install the runtime and register the Skill with:
+The deterministic fallback orchestrates a local clone of `agent-video-kit`; it does not bundle the renderer. From the repository root, install the runtime and register the Skill with:
 
 ```bash
 npm ci --prefix remotion
-npx skills add runesleo/claude-video-kit --skill video-explainer
+npx skills add runesleo/agent-video-kit --skill video-explainer
 ```
 
 For repository development, run commands from the repository root.
@@ -48,7 +48,7 @@ For Claude Code's plugin route, use the existing `runesleo/x-reader` marketplace
 /plugin install video-explainer-kit@runesleo
 ```
 
-For HOL directory compatibility, the same source repository also hosts a one-entry marketplace: `/plugin marketplace add runesleo/claude-video-kit`, then `/plugin install video-explainer-kit@video-explainer`. This is the same plugin code, not a second product. The `npx skills add` command above is the recommended Skill-only route; no installation route installs the renderer's dependencies.
+For HOL directory compatibility, the same source repository also hosts a one-entry marketplace: `/plugin marketplace add runesleo/agent-video-kit`, then `/plugin install video-explainer-kit@video-explainer`. This is the same plugin code, not a second product. The `npx skills add` command above is the recommended Skill-only route; no installation route installs the renderer's dependencies.
 
 ## Workflow
 

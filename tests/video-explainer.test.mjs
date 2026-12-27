@@ -546,7 +546,7 @@ test('video-explainer is a discoverable, concise skill with on-demand references
   const skill = await readFile(join(skillRoot, 'SKILL.md'), 'utf8')
   assert.match(skill, /^---\nname: video-explainer\ndescription: .+\n---/)
   assert.doesNotMatch(skill, /TODO|\/Users\/zhangxu|runes_leo|leolabs/i)
-  assert.match(skill, /npx skills add runesleo\/claude-video-kit --skill video-explainer/)
+  assert.match(skill, /npx skills add runesleo\/agent-video-kit --skill video-explainer/)
   assert.match(skill, /review-render/)
   for (const name of [
     'setup-and-doctor.md',
@@ -584,7 +584,7 @@ test('release-candidate version, commands, changelog, and bilingual entrypoints 
   assert.match(changelog, /design-quality/i)
   for (const readme of ['README.md', 'README.zh.md']) {
     const body = await readFile(join(process.cwd(), readme), 'utf8')
-    assert.match(body, /npx skills add runesleo\/claude-video-kit --skill video-explainer/)
+    assert.match(body, /npx skills add runesleo\/agent-video-kit --skill video-explainer/)
     assert.match(body, /video-explainer\.mjs demo/)
     assert.match(body, /0\.3\.0-rc\.3/)
   }

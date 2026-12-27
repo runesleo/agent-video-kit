@@ -6,11 +6,11 @@
     "name": "Leo",
     "url": "https://github.com/runesleo"
   },
-  "homepage": "https://github.com/runesleo/claude-video-kit",
-  "documentationUrl": "https://github.com/runesleo/claude-video-kit/blob/main/docs/quickstart.md",
-  "repository": "https://github.com/runesleo/claude-video-kit",
+  "homepage": "https://github.com/runesleo/agent-video-kit",
+  "documentationUrl": "https://github.com/runesleo/agent-video-kit/blob/main/docs/quickstart.md",
+  "repository": "https://github.com/runesleo/agent-video-kit",
   "license": "MIT",
-  "privacyPolicyUrl": "https://github.com/runesleo/claude-video-kit#data-and-network-access",
+  "privacyPolicyUrl": "https://github.com/runesleo/agent-video-kit#data-and-network-access",
   "keywords": [
     "video",
     "remotion",

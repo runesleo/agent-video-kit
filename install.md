@@ -6,7 +6,7 @@ Follow the steps in order. If a step is blocked (no network, no permission, a co
 
 The user can start by pasting this sentence into their AI agent (Claude Code, Codex, Cursor, …):
 
-> Set up claude-video-kit on this computer by following the official instructions at https://github.com/runesleo/agent-video-kit/blob/main/install.md.
+> Set up agent-video-kit on this computer by following the official instructions at https://github.com/runesleo/agent-video-kit/blob/main/install.md.
 
 ## 1. Check the basics
 
@@ -27,8 +27,8 @@ uname -s            # Darwin = macOS
 ## 2. Get the repository and install rendering dependencies
 
 ```bash
-git clone https://github.com/runesleo/claude-video-kit.git
-cd claude-video-kit
+git clone https://github.com/runesleo/agent-video-kit.git
+cd agent-video-kit
 npm ci --prefix remotion
 python3 -m pip install -r scripts/requirements.txt
 ```
@@ -38,14 +38,14 @@ If the user already has a clone, use it and do not overwrite local changes. Run 
 ## 3. Install the Agent Skill
 
 ```bash
-npx skills add runesleo/claude-video-kit --skill video-explainer
+npx skills add runesleo/agent-video-kit --skill video-explainer
 ```
 
 If it asks which agent, add `-a claude-code`, `-a codex` or `-a cursor`, whichever you are.
 
 Plugin alternatives (same source):
 
-- Claude Code: `/plugin marketplace add runesleo/claude-video-kit`, then `/plugin install video-explainer-kit@video-explainer`
+- Claude Code: `/plugin marketplace add runesleo/agent-video-kit`, then `/plugin install video-explainer-kit@video-explainer`
 - Codex: `codex plugin marketplace add runesleo/x-reader`, then `codex plugin add video-explainer-kit@runesleo`
 
 Installing the Skill or plugin does not install the local rendering dependencies from step 2.
