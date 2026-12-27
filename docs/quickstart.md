@@ -2,6 +2,8 @@
 
 This repository provides the `video-explainer` Agent Skill, a deterministic Remotion fallback, and separate checks for the exact final MP4. The Skill can also guide an agent to use a direct-video capability or other tools; those external video models are **not bundled** here.
 
+For a 60–120 second vertical founder interview with English and Chinese subtitles, follow the [InterviewClip quickstart](INTERVIEW_CLIP_QUICKSTART.md).
+
 ## 0. Requirements
 
 - Node.js 20+ and Python 3.10+

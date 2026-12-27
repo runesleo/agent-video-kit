@@ -5,6 +5,7 @@
  * rollback: restore the whitespace-dropping token loop from the previous revision
  */
 import React from "react";
+import { visualWidth, wrapSubtitle } from "./interviewClipLayout";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
 export interface Caption {
@@ -137,15 +138,22 @@ export const CaptionsLayer: React.FC<CaptionsLayerProps> = ({
   maxCharsPerLine = 10,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width } = useVideoConfig();
 
   if (!captions || captions.length === 0) return null;
 
   const active = captions.find((c) => frame >= c.from && frame < c.to);
   if (!active) return null;
 
-  const lines = wrapText(active.text, maxCharsPerLine);
-  const captionFont = 38 * fontScale;
+  const baseFont = 38 * fontScale;
+  const budget = Math.max(2, Math.floor((width - 120) / (baseFont * 0.6)));
+  // Preserve legacy breaks whenever they fit. Reflow long merged tails
+  // without dropping any text, then shrink only if three lines cannot fit.
+  const legacy = wrapText(active.text, maxCharsPerLine);
+  const fit = wrapSubtitle(active.text, budget, 3);
+  const lines = legacy.some(line => visualWidth(line) > budget) && !fit.overflow
+    ? fit.lines : legacy;
+  const captionFont = baseFont * budget / Math.max(budget, ...lines.map(visualWidth));
 
   // Spring entrance per-caption: starts at this caption's `from` frame.
   // Bouncy pop-in: scale 0.5 → 1 with overshoot for "蹦" feel.

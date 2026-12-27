@@ -24,6 +24,7 @@ import type { ChartKind } from "./compositions/charts/chartGeometry";
 import { CaptionsLayer, CaptionPosition } from "./compositions/CaptionsLayer";
 import { BrandConfig } from "./compositions/BrandedSlideLayout";
 import { Preset, resolvePreset } from "./presets";
+import { InterviewClip, defaultInterview, prepareInterview } from "./compositions/InterviewClip";
 import { UiKitDemo } from "./ui-kit/UiKitDemo";
 import { CoverArt, CoverArtProps } from "./compositions/CoverArt";
 import { OkxAspDemo, defaultOkxAspDemoProps, type OkxAspDemoProps } from "./ui-kit/OkxAspDemo";
@@ -483,6 +484,15 @@ export const Root: React.FC = () => {
           height: resolved.height,
           props: meta,
         };
+      }}
+    />
+    <Composition
+      id="InterviewClip"
+      component={InterviewClip}
+      defaultProps={defaultInterview}
+      calculateMetadata={({props}) => {
+        const {layout, fps, durationInFrames} = prepareInterview(props);
+        return {width: layout.width, height: layout.height, fps, durationInFrames};
       }}
     />
     <Composition
