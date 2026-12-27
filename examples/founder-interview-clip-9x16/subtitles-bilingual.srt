@@ -1,0 +1,99 @@
+1
+00:00:00,000 --> 00:00:04,000
+Our first customer was a bakery.
+我们的第一个客户是一家面包店。
+
+2
+00:00:04,000 --> 00:00:08,400
+I got there at four in the morning.
+那天我凌晨四点就到了。
+
+3
+00:00:08,400 --> 00:00:12,400
+The owner had flour on both hands.
+老板两只手上全是面粉。
+
+4
+00:00:12,400 --> 00:00:16,400
+She kept her orders on the fridge.
+订单全都贴在冰箱上。
+
+5
+00:00:16,400 --> 00:00:20,400
+I showed her our new dashboard.
+我给她看了新做的数据面板。
+
+6
+00:00:20,400 --> 00:00:23,800
+She asked me one question.
+她只问了我一个问题。
+
+7
+00:00:23,800 --> 00:00:27,400
+Can I use it with my elbow?
+我能用手肘操作吗？
+
+8
+00:00:27,400 --> 00:00:30,600
+I thought she was joking.
+我以为她在开玩笑。
+
+9
+00:00:30,600 --> 00:00:33,600
+Then the phone rang.
+这时电话响了。
+
+10
+00:00:33,600 --> 00:00:38,200
+She washed her hands to take a call.
+她得先洗手才能接电话。
+
+11
+00:00:38,200 --> 00:00:43,000
+It was a change to a wedding cake.
+有人要改婚礼蛋糕的订单。
+
+12
+00:00:43,000 --> 00:00:47,200
+She wrote it on a paper bag.
+她把要求写在了纸袋上。
+
+13
+00:00:47,200 --> 00:00:50,800
+By noon the bag was gone.
+到了中午，纸袋就找不到了。
+
+14
+00:00:50,800 --> 00:00:55,000
+That was the problem we could fix.
+这才是我们能解决的问题。
+
+15
+00:00:55,000 --> 00:00:59,600
+We put one big button by the oven.
+我们在烤箱旁装了个大按钮。
+
+16
+00:00:59,600 --> 00:01:03,600
+Tap it and say the change out loud.
+按一下，说出要改的地方。
+
+17
+00:01:03,600 --> 00:01:08,000
+The printer spits out a new ticket.
+打印机就会打出一张新订单。
+
+18
+00:01:08,000 --> 00:01:11,200
+She tried it with her elbow.
+她用手肘试了一下。
+
+19
+00:01:11,200 --> 00:01:14,600
+Then she ordered two more.
+然后她又订了两个。
+
+20
+00:01:14,600 --> 00:01:18,000
+We never shipped that dashboard.
+那个数据面板一直没上线。

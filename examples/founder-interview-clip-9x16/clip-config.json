@@ -1,0 +1,134 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "durationSeconds": 78,
+  "platform": "tiktok",
+  "primary": "zh",
+  "hook": "Can I use it with my elbow?",
+  "speaker": "Mina Chen",
+  "source": "Founder Notes · 04",
+  "footer": "Watch the work before you build.",
+  "cues": [
+    {
+      "startMs": 0,
+      "endMs": 4000,
+      "zh": "我们的第一个客户是一家面包店。",
+      "en": "Our first customer was a bakery."
+    },
+    {
+      "startMs": 4000,
+      "endMs": 8400,
+      "zh": "那天我凌晨四点就到了。",
+      "en": "I got there at four in the morning."
+    },
+    {
+      "startMs": 8400,
+      "endMs": 12400,
+      "zh": "老板两只手上全是面粉。",
+      "en": "The owner had flour on both hands."
+    },
+    {
+      "startMs": 12400,
+      "endMs": 16400,
+      "zh": "订单全都贴在冰箱上。",
+      "en": "She kept her orders on the fridge."
+    },
+    {
+      "startMs": 16400,
+      "endMs": 20400,
+      "zh": "我给她看了新做的数据面板。",
+      "en": "I showed her our new dashboard."
+    },
+    {
+      "startMs": 20400,
+      "endMs": 23800,
+      "zh": "她只问了我一个问题。",
+      "en": "She asked me one question."
+    },
+    {
+      "startMs": 23800,
+      "endMs": 27400,
+      "zh": "我能用手肘操作吗？",
+      "en": "Can I use it with my elbow?"
+    },
+    {
+      "startMs": 27400,
+      "endMs": 30600,
+      "zh": "我以为她在开玩笑。",
+      "en": "I thought she was joking."
+    },
+    {
+      "startMs": 30600,
+      "endMs": 33600,
+      "zh": "这时电话响了。",
+      "en": "Then the phone rang."
+    },
+    {
+      "startMs": 33600,
+      "endMs": 38200,
+      "zh": "她得先洗手才能接电话。",
+      "en": "She washed her hands to take a call."
+    },
+    {
+      "startMs": 38200,
+      "endMs": 43000,
+      "zh": "有人要改婚礼蛋糕的订单。",
+      "en": "It was a change to a wedding cake."
+    },
+    {
+      "startMs": 43000,
+      "endMs": 47200,
+      "zh": "她把要求写在了纸袋上。",
+      "en": "She wrote it on a paper bag."
+    },
+    {
+      "startMs": 47200,
+      "endMs": 50800,
+      "zh": "到了中午，纸袋就找不到了。",
+      "en": "By noon the bag was gone."
+    },
+    {
+      "startMs": 50800,
+      "endMs": 55000,
+      "zh": "这才是我们能解决的问题。",
+      "en": "That was the problem we could fix."
+    },
+    {
+      "startMs": 55000,
+      "endMs": 59600,
+      "zh": "我们在烤箱旁装了个大按钮。",
+      "en": "We put one big button by the oven."
+    },
+    {
+      "startMs": 59600,
+      "endMs": 63600,
+      "zh": "按一下，说出要改的地方。",
+      "en": "Tap it and say the change out loud."
+    },
+    {
+      "startMs": 63600,
+      "endMs": 68000,
+      "zh": "打印机就会打出一张新订单。",
+      "en": "The printer spits out a new ticket."
+    },
+    {
+      "startMs": 68000,
+      "endMs": 71200,
+      "zh": "她用手肘试了一下。",
+      "en": "She tried it with her elbow."
+    },
+    {
+      "startMs": 71200,
+      "endMs": 74600,
+      "zh": "然后她又订了两个。",
+      "en": "Then she ordered two more."
+    },
+    {
+      "startMs": 74600,
+      "endMs": 78000,
+      "zh": "那个数据面板一直没上线。",
+      "en": "We never shipped that dashboard."
+    }
+  ]
+}
