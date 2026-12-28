@@ -14,15 +14,15 @@ _原名 `claude-video-kit`，旧链接会自动跳转到这里。_
 
 [English](./README.md) · **中文**
 
-想把一条母内容拆成多平台视频？[查看 AI 内容视频工作流模板与远程代搭](https://leolabs.me/workflows?utm_source=github&utm_medium=readme&utm_campaign=agent-video-kit) · 微信 LeolabsAI，备注「video-kit」。
-
-这是我自己做视频用的管线。第一条发出去之后有人问「这怎么做的」，于是抽出来开源。
-
 本地管线可复现，视频生成模型需自行接入。
 
 > **[v0.3.0-rc.3](https://github.com/runesleo/agent-video-kit/releases/tag/v0.3.0-rc.3)（公开候选版）：** 可安装 `video-explainer` Skill。`legacy_remotion` 路线的渲染前审稿必须绑定当前 `script.json`；所有制作路线都需要针对最终 MP4 进行验证和独立审核。Skill 不上传、不发帖。
 
-## 30 秒上手：离线检查示例
+## 30 秒上手
+
+克隆后，在仓库根目录用 Node.js 20+、npm 和 Python 3.10+ 运行 `npm run init -- --template explainer --dir out/lesson && npm run preflight -- out/lesson`，即可生成并检查 16:9 脚本与分镜。[中文 Quickstart](./README.zh-CN.md) 也提供 9:16 双语访谈切片的初始化和校验命令。
+
+### 只用 Python 检查示例
 
 装好 Git 和 Python 3 后，运行下面三行命令。无需 API key、Node.js 或 ffmpeg。
 

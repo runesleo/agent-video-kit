@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "init": "node scripts/kit-init.mjs",
     "test": "npm run test:node && npm run test:release-gate",
     "test:node": "node --test tests/*.test.mjs",
     "test:release-gate": "python3 -m unittest discover -s tests -p 'test_*.py' -v",
