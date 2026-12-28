@@ -12,9 +12,7 @@ Start with a brief, a script or an existing MP4. The `video-explainer` Skill can
 <!-- Hero demo GIF pending (demo shot list #1). Once recorded, add: assets/cvk-hero-demo.gif -->
 <!-- <p align="center"><img src="assets/cvk-hero-demo.gif" alt="Brief, storyboard, review receipt, narrated 9:16 video" width="420"></p> -->
 
-**English** · [中文](./README.zh.md) · [Quickstart](docs/quickstart.md)
-
-Need a repeatable video production workflow? [Explore paid templates and setup (Chinese)](https://leolabs.me/workflows?utm_source=github&utm_medium=readme&utm_campaign=agent-video-kit) or email hello@leolabs.me with “video-kit”.
+**English** · [中文](./README.zh.md) · [Quickstart](#30-second-quickstart) · [中文快速上手](./README.zh-CN.md)
 
 The local pipeline is reproducible. Bring your own model for direct video generation.
 
@@ -22,15 +20,29 @@ The local pipeline is reproducible. Bring your own model for direct video genera
 
 ## 30-second quickstart
 
-With Git and Python 3 installed, check a real project before setting up a renderer. This first check needs no API key, Node.js or ffmpeg.
+With Node.js 20+, npm and Python 3.10+ installed, run the last line from your clone. It creates a 16:9 project and checks the script and motion storyboard locally. No package install, API key or renderer is needed for this check.
 
 ```bash
 git clone https://github.com/runesleo/agent-video-kit.git
 cd agent-video-kit
-python3 scripts/preflight_check.py examples/video-explainer-demo
+npm run init -- --template explainer --dir out/lesson && npm run preflight -- out/lesson
 ```
 
-Look for `Preflight PASS`. Try your own project directory or `script.json` next. To render your first video, follow the manual setup below or paste this request into your agent.
+Look for `Preflight PASS`. Edit the narration in `out/lesson/script.json` and the three corresponding scenes in `motion-storyboard.json`. Run `npm run preflight -- out/lesson` again after edits. For a Python-only trial, run `python3 scripts/preflight_check.py examples/video-explainer-demo`.
+
+To generate files with Node.js alone, run `node scripts/kit-init.mjs --template shorts --dir out/short`. Run `npm run init -- --list` to see the templates. Use `shorts` for 9:16 or `chart` for a 16:9 bar chart. Choose a new `--dir` for each episode. A name collision stops initialization unless you pass `--force`, which replaces matching scaffold files, including the project README.
+
+For a bilingual 9:16 interview, start with synced English and Chinese captions and a placeholder for footage. The [interview validator](docs/INTERVIEW_CLIP_QUICKSTART.md) needs the Remotion dependencies once.
+
+```bash
+npm run init -- --template interview-clip --dir out/interview
+npm ci --prefix remotion
+node scripts/validate-interview-clip.mjs --config out/interview/clip-config.json --srt out/interview/subtitles-bilingual.srt --strict
+```
+
+[Star the repository](https://github.com/runesleo/agent-video-kit) to find it again for your next episode. For a series, [Leo Labs](https://leolabs.me/workflows?utm_source=github&utm_medium=readme&utm_campaign=agent-video-kit&utm_content=init-en) offers a video workflow template and sample configuration, or remote setup of one workflow with a test run and handoff notes.
+
+To render your first video, follow the manual setup below or paste this request into your agent.
 
 > Set up agent-video-kit on this computer by following the official instructions at https://github.com/runesleo/agent-video-kit/blob/main/install.md.
 
