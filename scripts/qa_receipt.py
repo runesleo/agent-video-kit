@@ -22,13 +22,15 @@ import datetime as _dt
 import hashlib
 import json
 import math
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from fractions import Fraction
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from agent_video_kit import MediaError, contact_sheet, detect_frames, measure
 
 SCHEMA = "agent_video_kit.qa_receipt.v1"
 TARGET_LUFS = -14.0
@@ -100,25 +102,16 @@ def probe(path: Path) -> dict:
 
 
 def measure_loudness(path: Path) -> dict:
-    proc = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0", "-vn",
-                "-af", f"loudnorm=I={TARGET_LUFS}:TP={MAX_TRUE_PEAK_DBTP}:LRA=11:print_format=json",
-                "-f", "null", "-"])
-    matches = re.findall(r"\{\s*\"input_i\".*?\}", proc.stderr, flags=re.S)
-    if proc.returncode != 0 or not matches:
-        return {"measured": False, "error": proc.stderr.strip()[-300:]}
-    d = json.loads(matches[-1])
-    return {"measured": True, "integrated_lufs": _float(d.get("input_i")),
-            "true_peak_dbtp": _float(d.get("input_tp")), "lra_lu": _float(d.get("input_lra"))}
+    try:
+        stats = measure(path)
+    except MediaError as exc:
+        return {"measured": False, "error": str(exc)}
+    return {"measured": True, **{k: stats[k] for k in
+                                 ("integrated_lufs", "true_peak_dbtp", "lra_lu")}}
 
 
 def detect_black(path: Path, min_duration: float = 0.1) -> list[dict]:
-    proc = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-an",
-                "-vf", f"blackdetect=d={min_duration}:pic_th=0.98:pix_th={BLACK_PIX_TH}", "-f", "null", "-"])
-    segments = []
-    for m in re.finditer(r"black_start:([0-9.]+)\s+black_end:([0-9.]+)\s+black_duration:([0-9.]+)", proc.stderr):
-        segments.append({"start_s": float(m.group(1)), "end_s": float(m.group(2)),
-                         "duration_s": float(m.group(3))})
-    return segments
+    return detect_frames(path, black_min=min_duration, black_pixel=BLACK_PIX_TH)["black"]
 
 
 def frame_timestamps(duration: float, count: int) -> list[float]:
@@ -261,12 +254,20 @@ def build_receipt(video: Path, out_dir: Path, frames: int = 12, cols: int | None
     out_dir.mkdir(parents=True, exist_ok=True)
     media = probe(video)
     timestamps = frame_timestamps(media["duration_s"], frames)
-    sheet = build_contact_sheet(video, timestamps, out_dir / "contact-sheet.png", cols)
-    black = detect_black(video)
+    png = out_dir / "contact-sheet.png"
+    if frames == 9 and cols in (None, 3):
+        sheet = contact_sheet(video, png)
+        sheet.update(file=png.name, sha256=sha256_file(png))
+    else:
+        sheet = build_contact_sheet(video, timestamps, png, cols)
+    scan = detect_frames(video, black_pixel=BLACK_PIX_TH)
+    black = scan["black"]
     sampled_black = [t for t in sheet["timestamps_s"]
-                     if any(seg["start_s"] <= t <= seg["end_s"] for seg in black)]
+                     if any(seg["start_s"] <= t < seg["end_s"] for seg in black)]
     loudness = measure_loudness(video) if media["has_audio"] else None
     checks = evaluate(media, loudness, black, sampled_black, expect, expect_fps)
+    checks.append({"id": "freeze_frames", "status": "warn" if scan["freeze"] else "pass",
+                   "detail": f"{len(scan['freeze'])} static segment(s) >= 0.5s"})
     receipt = {
         "schema": SCHEMA,
         "status": overall_status(checks),
@@ -275,6 +276,7 @@ def build_receipt(video: Path, out_dir: Path, frames: int = 12, cols: int | None
         "visual_qa": {
             "contact_sheet": sheet,
             "black_segments": black,
+            "freeze_segments": scan["freeze"],
             "sampled_black_frames": sampled_black,
             "note": "Objective preflight only; subtitle overlap, layout, facts and aesthetics still need human review of contact-sheet.png.",
         },

@@ -40,3 +40,8 @@ kokoro-v1.0.onnx
 voices-v1.0.bin
 *.onnx.part
 *.bin.part
+
+# Python packaging
+dist/
+*.egg-info/
+__pycache__/
