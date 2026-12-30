@@ -125,6 +125,16 @@ class QaReceiptLogicTests(unittest.TestCase):
         base.update(kw)
         return base
 
+    def test_loudness_requires_both_finite_measurements_within_release_limits(self):
+        for lufs, peak in [(-15, -1.5), (-13, -1.5), (-15.01, -2), (-12.99, -2),
+                           (-14, -1.49), (-14, None), (-14, float("-inf")),
+                           (float("nan"), -2), (-14, "-2")]:
+            with self.subTest(lufs=lufs, peak=peak):
+                loud = dict(measured=True, integrated_lufs=lufs, true_peak_dbtp=peak)
+                checks = qa_receipt.evaluate(self._media(), loud, [], [], None, 30)
+                expected = "pass" if lufs in (-15, -13) else "warn"
+                self.assertEqual(qa_receipt.overall_status(checks), expected)
+
     def test_evaluate_pass_warn_fail(self):
         loud = {"measured": True, "integrated_lufs": -14.2, "true_peak_dbtp": -1.8}
         checks = qa_receipt.evaluate(self._media(), loud, [], [], "landscape", 30.0)
@@ -160,6 +170,36 @@ def make_video(path, size="1920x1080", audio=True, black=False, volume=None):
 
 @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg/ffprobe required")
 class MediaIntegrationTests(unittest.TestCase):
+    def test_incomplete_contact_sheet_cannot_claim_success(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            video = root / "short.mp4"
+            make_video(video, size="320x180")
+            with self.assertRaisesRegex(RuntimeError, "frame"):
+                qa_receipt.build_contact_sheet(video, [0.5, 99.0, 2.0], root / "sheet.png", 3)
+
+    def test_bundle_rejects_stale_pass_for_quiet_audio_and_changed_sheet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            video, cover = root / "quiet.mp4", root / "cover.png"
+            make_video(video, size="320x180", volume=-24)
+            qa = qa_receipt.build_receipt(video, root, frames=2)
+            sheet = root / "contact-sheet.png"
+            shutil.copyfile(sheet, cover)
+            qa["status"] = "pass"
+            qa["loudness"].update(integrated_lufs=-14, true_peak_dbtp=-2)
+            for check in qa["checks"]:
+                check["status"] = "pass"
+            receipt = root / "RECEIPT.json"
+            receipt.write_text(json.dumps(qa))
+            args = (video, cover, "Test", "Desc", "Info", root / "bundle", receipt)
+            with self.assertRaisesRegex(RuntimeError, "loudness"):
+                package_release.build_bundle(*args)
+            self.assertFalse((root / "bundle" / "04-video.mp4").exists())
+            sheet.write_bytes(b"changed")
+            with self.assertRaisesRegex(RuntimeError, "contact.sheet"):
+                package_release.build_bundle(*args, allow_qa_fail=True)
+
     def test_landscape_convert_loudness_qa_and_bundle(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -178,7 +218,7 @@ class MediaIntegrationTests(unittest.TestCase):
             loud = json.loads(res.stdout)
             self.assertTrue(loud["within_target"])
             self.assertAlmostEqual(loud["after"]["integrated_lufs"], -14.0, delta=1.0)
-            self.assertLessEqual(loud["after"]["true_peak_dbtp"], -1.4)
+            self.assertLessEqual(loud["after"]["true_peak_dbtp"], -1.5)
             self.assertEqual(loud["output_audio"]["sample_rate"], 48000)
             same = run([sys.executable, str(SCRIPTS / "normalize_loudness.py"), str(land), "-o", str(land)])
             self.assertEqual(same.returncode, 2)

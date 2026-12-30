@@ -95,7 +95,7 @@ test('explicit audio preflight FAIL blocks early even when video geometry passes
     duration: 58,
     audioResult: {
       status: 'FAIL',
-      failures: ['integrated loudness -17.9 LUFS outside -14.0±1.5 LU'],
+      failures: ['integrated loudness -17.9 LUFS outside -14.0±1.0 LU'],
       metrics: { integrated_lufs: -17.86, true_peak_dbtp: -1.66 },
     },
   })
@@ -140,6 +140,21 @@ test('real FFmpeg audio preflight accepts normalized audio and rejects quiet aud
   assert.equal(failed.code, 1, failed.stderr || failed.stdout)
   assert.ok(failed.stdout.includes('audio preflight: FAIL'))
   assert.ok(failed.stdout.includes('integrated loudness'))
+})
+
+test('digital silence produces a readable audio failure instead of invalid JSON', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'silent-preflight-'))
+  t.after(() => rm(root, {recursive: true, force: true}))
+  const video = join(root, 'silent.mp4')
+  const generated = spawnSync('ffmpeg', [
+    '-v', 'error', '-f', 'lavfi', '-i', 'color=s=720x1280:r=10:d=1',
+    '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=1', '-c:a', 'aac', video,
+  ], {encoding: 'utf8'})
+  assert.equal(generated.status, 0, generated.stderr)
+  const result = await runNode([video, '--check-audio'])
+  assert.equal(result.code, 1, result.stderr)
+  assert.match(result.stdout, /audio preflight: FAIL/)
+  assert.match(result.stdout, /integrated_lufs/)
 })
 
 test('unknown format is a usage error', async () => {
