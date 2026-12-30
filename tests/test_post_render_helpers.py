@@ -196,9 +196,12 @@ class MediaIntegrationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "loudness"):
                 package_release.build_bundle(*args)
             self.assertFalse((root / "bundle" / "04-video.mp4").exists())
+            failed = package_release.build_bundle(*args, allow_qa_fail=True)
+            self.assertEqual(failed["status"], "fail")
+            self.assertLess(failed["qa"]["loudness"]["integrated_lufs"], -15)
             sheet.write_bytes(b"changed")
             with self.assertRaisesRegex(RuntimeError, "contact.sheet"):
-                package_release.build_bundle(*args, allow_qa_fail=True)
+                package_release.build_bundle(*args, allow_qa_fail=True, force=True)
 
     def test_landscape_convert_loudness_qa_and_bundle(self):
         with tempfile.TemporaryDirectory() as tmp:
