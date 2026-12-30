@@ -59,7 +59,16 @@ These are substantive QA records; including a hash alone does not prove QA.
 The versioned [quality profile](../config/video_quality_profile.json) supplies
 motion/composition/pacing/platform-fit/visual-freshness floors and mandatory
 review checks. Profile changes invalidate older gate receipts, even when media
-bytes have not changed.
+bytes have not changed. Regenerate the review template for profile
+`2026-12-playback-v3`. Mark `full_audio_video_playback` true only after watching
+the entire final master with sound. For `subtitles_clear_and_synchronized`,
+check timing, legibility, duplicate lines, overlaps and clipping in motion.
+If subtitles are intentionally absent, confirm that choice in the review notes.
+
+The two-pass normalizer targets −14 LUFS within 0.1 LU by default. Preflight
+and release accept −15 through −13 LUFS with true peak at or below −1.5 dBTP.
+The contact-sheet tool reports loudness problems as warnings. Packaging blocks
+them by default, and the release gate always rejects them.
 
 ## Evaluate and hand off
 
@@ -88,7 +97,7 @@ node scripts/build-distribute-pack.mjs examples/my-first \
   --intro-offset 3
 ```
 
-`evaluate` measures integrated loudness (-14 ±1.5 LUFS), LRA (≤8 LU), true peak
+`evaluate` measures integrated loudness (−14 LUFS ±1.0 LU, inclusive), LRA (≤8 LU), true peak
 (≤-1.5 dBTP), representative-window mean-level spread (≤8 dB), and near-silence
 ratio (≤45%). It requires exactly one video stream and one stereo 48 kHz audio
 stream, with audio covering the video timeline (at most 0.25 seconds of codec
@@ -145,7 +154,7 @@ Source snapshot: `runesleo/video-release-gate@531bcd9d8210d0d8683586b1ac94175637
 | Source | Canonical implementation |
 | --- | --- |
 | `video_release_gate.py` | `scripts/video_release_gate.py` |
-| `video_quality_profile.json` | `config/video_quality_profile.json` (unchanged profile) |
+| `video_quality_profile.json` | `config/video_quality_profile.json` (includes playback and subtitle review) |
 | `tests/test_video_release_gate.py` | `tests/test_video_release_gate.py` (original eight plus integration regressions) |
 | Standalone CLI/docs | `npm run release-gate`, this guide, bilingual README entrypoints |
 | Missing last-mile wiring | `scripts/build-distribute-pack.mjs`, required verification before any output |

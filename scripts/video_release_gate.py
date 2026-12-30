@@ -23,14 +23,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from agent_video_kit import measure
+from agent_video_kit.audio import (
+    DEFAULT_LUFS as TARGET_LUFS, DEFAULT_TP as MAX_TRUE_PEAK_DBTP,
+    RELEASE_TOLERANCE_LU as LUFS_TOLERANCE, release_loudness_failures,
+)
+
 SCHEMA = "video_release_gate.v1"
 REVIEW_SCHEMA = "video_final_review.v1"
 QUALITY_PROFILE_SCHEMA = "video_quality_profile.v1"
 DEFAULT_QUALITY_PROFILE = Path(__file__).resolve().parents[1] / "config" / "video_quality_profile.json"
-TARGET_LUFS = -14.0
-LUFS_TOLERANCE = 1.5
 MAX_LRA_LU = 8.0
-MAX_TRUE_PEAK_DBTP = -1.5
 MAX_WINDOW_MEAN_SPREAD_DB = 8.0
 MAX_WINDOW_SILENCE_RATIO = 0.45
 MAX_AUDIO_TIMELINE_GAP_S = 0.25  # allow codec timing skew, not an unfinished audio track
@@ -171,22 +175,10 @@ def _media_failures(media: dict[str, Any]) -> list[str]:
     return errors
 
 
-def measure_loudness(video: Path) -> dict[str, float]:
-    proc = run_cmd([
-        "ffmpeg", "-hide_banner", "-nostats", "-i", str(video), "-map", "0:a:0", "-vn",
-        "-af", f"loudnorm=I={TARGET_LUFS}:LRA={MAX_LRA_LU}:TP={MAX_TRUE_PEAK_DBTP}:print_format=json",
-        "-f", "null", "-",
-    ])
-    text = proc.stderr
-    matches = re.findall(r"\{\s*\"input_i\".*?\}", text, flags=re.S)
-    if proc.returncode != 0 or not matches:
-        raise RuntimeError(f"loudness measurement failed: {text[-1000:]}")
-    data = json.loads(matches[-1])
-    return {
-        "integrated_lufs": float(data["input_i"]),
-        "lra_lu": float(data["input_lra"]),
-        "true_peak_dbtp": float(data["input_tp"]),
-    }
+def measure_loudness(video: Path) -> dict[str, float | None]:
+    # The shared decoder reports silence as null, keeping FAIL receipts valid JSON.
+    stats = measure(video, lra=MAX_LRA_LU)
+    return {key: stats[key] for key in ("integrated_lufs", "lra_lu", "true_peak_dbtp")}
 
 
 def _parse_volumedetect(stderr: str) -> tuple[float | None, float | None]:
@@ -358,14 +350,18 @@ def review_template(platform: str) -> dict[str, Any]:
     }
 
 
-def _audio_failures(metrics: dict[str, float], windows: list[dict[str, Any]]) -> list[str]:
-    errors: list[str] = []
-    for name in ("integrated_lufs", "lra_lu", "true_peak_dbtp"):
-        value = metrics.get(name)
-        if type(value) not in (int, float) or not math.isfinite(value):
-            errors.append(f"audio metric missing or non-finite: {name}")
-    if errors:
-        return errors
+def _audio_failures(metrics: dict[str, float | None], windows: list[dict[str, Any]]) -> list[str]:
+    errors = release_loudness_failures(metrics)
+    lra = metrics.get("lra_lu")
+    if type(lra) not in (int, float) or not math.isfinite(lra):
+        errors.append("audio metric missing or non-finite: lra_lu")
+    elif lra > MAX_LRA_LU:
+        errors.append(f"LRA {lra:.1f} LU exceeds {MAX_LRA_LU:.1f} LU")
+    return errors + _window_failures(windows)
+
+
+def _window_failures(windows: list[dict[str, Any]]) -> list[str]:
+    errors = []
     if not windows:
         errors.append("representative audio windows unavailable")
     for window in windows:
@@ -381,17 +377,6 @@ def _audio_failures(metrics: dict[str, float], windows: list[dict[str, Any]]) ->
             errors.append("audio window silence_ratio must be between 0 and 1")
     if errors:
         return errors
-    lufs = metrics["integrated_lufs"]
-    if not (TARGET_LUFS - LUFS_TOLERANCE <= lufs <= TARGET_LUFS + LUFS_TOLERANCE):
-        errors.append(
-            f"integrated loudness {lufs:.1f} LUFS outside {TARGET_LUFS:.1f}±{LUFS_TOLERANCE:.1f} LU"
-        )
-    if metrics["lra_lu"] > MAX_LRA_LU:
-        errors.append(f"LRA {metrics['lra_lu']:.1f} LU exceeds {MAX_LRA_LU:.1f} LU")
-    if metrics["true_peak_dbtp"] > MAX_TRUE_PEAK_DBTP:
-        errors.append(
-            f"true peak {metrics['true_peak_dbtp']:.1f} dBTP exceeds {MAX_TRUE_PEAK_DBTP:.1f} dBTP"
-        )
     means = [float(x["mean_db"]) for x in windows if x.get("mean_db") is not None]
     if len(means) >= 3:
         spread = max(means) - min(means)
@@ -415,7 +400,7 @@ def audio_preflight(video: Path) -> dict[str, Any]:
     if not video.is_file():
         failures.append(f"video missing: {video}")
     media: dict[str, Any] = {}
-    metrics: dict[str, float] = {}
+    metrics: dict[str, float | None] = {}
     windows: list[dict[str, Any]] = []
     if not failures:
         try:
@@ -454,7 +439,7 @@ def evaluate_release(
     review_receipt_path: Path,
     canonical_root: Path | None = None,
     measure_audio: bool = True,
-    audio_metrics: dict[str, float] | None = None,
+    audio_metrics: dict[str, float | None] | None = None,
     window_metrics: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     platform = normalize_platform(platform)

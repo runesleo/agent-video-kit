@@ -1,6 +1,6 @@
 {
   "schema": "video_quality_profile.v1",
-  "version": "2026-09-motion-v2",
+  "version": "2026-12-playback-v3",
   "minimum_scores": {
     "motion_design": 4,
     "composition_hierarchy": 4,
@@ -9,6 +9,8 @@
     "visual_freshness": 4
   },
   "required_review_checks": [
+    "full_audio_video_playback",
+    "subtitles_clear_and_synchronized",
     "motion_serves_information",
     "no_perpetual_decorative_loops",
     "no_random_particles_or_floating_dots",

@@ -17,7 +17,8 @@ Writes exactly this layout (nothing is uploaded or published):
 Metadata can come inline (--title/--description/--pinned-comment) or from files
 (--title-file/...). Pass --qa-receipt <dir>/RECEIPT.json from scripts/qa_receipt.py
 to carry its status and contact sheet into the bundle; without it, QA runs here.
-A QA status of fail blocks the bundle unless --allow-qa-fail is given.
+Failed QA or missing/out-of-range loudness blocks packaging by default.
+--allow-qa-fail marks such local bundles as failed.
 Existing bundles are not overwritten unless --force. Stdlib only; needs ffmpeg/ffprobe.
 """
 from __future__ import annotations
@@ -31,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qa_receipt  # noqa: E402
+from agent_video_kit.audio import release_loudness_failures
 
 SCHEMA = "agent_video_kit.release_bundle.v1"
 BUNDLE_FILES = ["00-cover.png", "01-title.txt", "02-description.txt", "03-pinned-comment.txt", "04-video.mp4"]
@@ -83,23 +85,48 @@ def build_bundle(video: Path, cover: Path, title: str, description: str, pinned:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     video_sha = qa_receipt.sha256_file(video)
-    qa_source = None
     if qa_receipt_path is not None:
-        qa = json.loads(Path(qa_receipt_path).read_text(encoding="utf-8"))
-        if qa.get("schema") != qa_receipt.SCHEMA:
+        qa = json.loads(qa_receipt_path.read_text(encoding="utf-8"))
+        if not isinstance(qa, dict) or qa.get("schema") != qa_receipt.SCHEMA:
             raise RuntimeError(f"--qa-receipt is not a {qa_receipt.SCHEMA} file")
-        if qa.get("video", {}).get("sha256") != video_sha:
-            raise RuntimeError("--qa-receipt was generated for a different video (SHA-256 mismatch)")
         qa_source = str(qa_receipt_path)
-        sheet_src = Path(qa_receipt_path).parent / qa.get("visual_qa", {}).get("contact_sheet", {}).get("file", "")
-        if sheet_src.is_file():
-            shutil.copyfile(sheet_src, out_dir / "contact-sheet.png")
+        sheet_src = qa_receipt_path.parent / "contact-sheet.png"
     else:
         qa = qa_receipt.build_receipt(video, out_dir, expect=qa_receipt.normalize_expect(expect))
         qa_source = "generated"
-    if qa.get("status") == "fail" and not allow_qa_fail:
-        raise RuntimeError("QA receipt status is fail; fix the video or pass --allow-qa-fail")
+        sheet_src = out_dir / "contact-sheet.png"
 
+    if not isinstance(qa.get("video"), dict) or qa["video"].get("sha256") != video_sha:
+        raise RuntimeError("QA was generated for a different video (SHA-256 mismatch)")
+    visual = qa.get("visual_qa")
+    sheet = visual.get("contact_sheet") if isinstance(visual, dict) else None
+    if (not isinstance(sheet, dict) or sheet.get("file") != sheet_src.name or
+            sheet_src.is_symlink() or not sheet_src.is_file() or
+            qa_receipt.sha256_file(sheet_src) != sheet.get("sha256")):
+        raise RuntimeError("missing or changed QA contact sheet")
+    checks = qa.get("checks")
+    if (not isinstance(checks, list) or not checks or
+            any(not isinstance(c, dict) or c.get("status") not in ("pass", "warn", "skip", "fail")
+                for c in checks) or qa.get("status") != qa_receipt.overall_status(checks)):
+        raise RuntimeError("missing or inconsistent QA status")
+
+    # A matching video hash alone cannot attest to measurements in an imported receipt.
+    if qa_receipt_path is not None:
+        qa["loudness"] = qa_receipt.measure_loudness(video)
+    problems = release_loudness_failures(qa.get("loudness") or {})
+    if problems:
+        qa["status"] = "fail"
+        qa["checks"] = [c for c in checks if c.get("id") != "loudness"] + [
+            {"id": "loudness", "status": "fail", "detail": "; ".join(problems)}]
+    if qa["status"] == "fail" and not allow_qa_fail:
+        reason = "loudness: " + "; ".join(problems) if problems else "QA receipt status is fail"
+        raise RuntimeError(reason + ". Fix the video or pass --allow-qa-fail")
+
+    sheet_dst = out_dir / "contact-sheet.png"
+    if sheet_src.resolve() != sheet_dst.resolve():
+        shutil.copyfile(sheet_src, sheet_dst)
+        if qa_receipt.sha256_file(sheet_dst) != sheet["sha256"]:
+            raise RuntimeError("copied contact sheet hash mismatch")
     shutil.copyfile(cover, out_dir / cover_name)
     (out_dir / "01-title.txt").write_text(title, encoding="utf-8")
     (out_dir / "02-description.txt").write_text(description, encoding="utf-8")
