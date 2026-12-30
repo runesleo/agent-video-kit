@@ -12,6 +12,7 @@ DEFAULT_LUFS = -14.0
 DEFAULT_TP = -1.5
 DEFAULT_LRA = 11.0
 TOLERANCE_LU = 0.1
+RELEASE_TOLERANCE_LU = 1.0
 _FIELDS = {
     "input_i": "integrated_lufs",
     "input_tp": "true_peak_dbtp",
@@ -82,6 +83,23 @@ def pass2_filter(first: dict, lufs: float, tp: float, lra: float) -> str:
         raise MediaError("cannot master silence or audio too short for integrated loudness")
     return (f"{base}:linear=true:measured_I={i}:measured_TP={peak}"
             f":measured_LRA={spread}:measured_thresh={threshold}:offset={offset}")
+
+
+def release_loudness_failures(stats: dict) -> list[str]:
+    """Apply release limits to decoded measurements, before display rounding."""
+    errors = []
+    for key in ("integrated_lufs", "true_peak_dbtp"):
+        value = stats.get(key)
+        if type(value) not in (int, float) or not math.isfinite(value):
+            errors.append(f"audio metric missing or non-finite: {key}")
+    if errors:
+        return errors
+    lufs, peak = stats["integrated_lufs"], stats["true_peak_dbtp"]
+    if abs(lufs - DEFAULT_LUFS) > RELEASE_TOLERANCE_LU:
+        errors.append(f"integrated loudness {lufs} LUFS outside {DEFAULT_LUFS}±{RELEASE_TOLERANCE_LU} LU")
+    if peak > DEFAULT_TP:
+        errors.append(f"true peak {peak} dBTP exceeds {DEFAULT_TP} dBTP")
+    return errors
 
 
 def _within(stats: dict, lufs: float, tp: float) -> bool:

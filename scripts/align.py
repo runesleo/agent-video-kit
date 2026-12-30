@@ -17,9 +17,10 @@ Writes:
 Usage:
     python scripts/align.py <project_dir> [--fps 30] [--model base]
 """
-import re
 import argparse
 import json
+import math
+import re
 from pathlib import Path
 
 from tts import extract_text
@@ -32,7 +33,7 @@ def caption_source_for_slide(slide: dict) -> str:
     return str(extract_text(slide) or "").strip()
 
 
-def transcribe(wav_path: Path, model, fps: int, t2s=None):
+def transcribe(wav_path: Path, model, fps: float, t2s=None):
     segments, _ = model.transcribe(
         str(wav_path),
         word_timestamps=True,
@@ -72,7 +73,7 @@ def transcribe(wav_path: Path, model, fps: int, t2s=None):
             "to": int((buf_end or 0) * fps),
             "text": text,
         })
-    return captions
+    return normalize_caption_segments(captions, fps, wav_duration(wav_path))
 
 
 def wav_duration(wav_path: Path) -> float:
@@ -93,28 +94,24 @@ def split_stitch_sentences(text: str, min_chars: int = 3):
     return [p.strip() for p in parts if p and len(p.strip()) >= min_chars]
 
 
-def normalize_caption_segments(captions: list, fps: int, duration: float):
-    """Remove overlaps; keep monotonic [from, to] within wav duration."""
-    if not captions:
-        return captions
-    max_frame = max(1, int(duration * fps))
+def normalize_caption_segments(captions: list, fps: float, duration: float):
+    """Reserve one visible frame per cue within the audio's half-open range."""
+    max_frame = math.ceil(duration * fps)
+    if len(captions) > max_frame:
+        raise ValueError("more captions than audio frames; merge cues or increase fps")
     out = []
     prev_to = 0
-    for cap in captions:
-        start = max(prev_to, int(cap.get("from", 0)))
-        end = max(start + 1, int(cap.get("to", start + 1)))
-        end = min(end, max_frame)
-        if end <= start:
-            end = min(start + 1, max_frame)
+    for i, cap in enumerate(captions):
+        latest_end = max_frame - (len(captions) - i - 1)
+        start = min(latest_end - 1, max(prev_to, int(cap.get("from", 0))))
+        end = min(latest_end, max(start + 1, int(cap.get("to", start + 1))))
         out.append({"from": start, "to": end, "text": cap.get("text", "")})
         prev_to = end
-    if out:
-        out[-1]["to"] = max(out[-1]["to"], min(max_frame, out[-1]["from"] + 1))
     return out
 
 
 def captions_from_script_stitch_timed(
-    text: str, wav_path: Path, fps: int, gap_ms: int = 220, fine_punct: bool = True
+    text: str, wav_path: Path, fps: float, gap_ms: int = 220, fine_punct: bool = True
 ):
     """Caption timing for cosyvoice_stitch wavs.
 
@@ -184,7 +181,7 @@ def split_by_punct(text: str):
     return [p.strip() for p in parts if p and p.strip()]
 
 
-def captions_from_script(text: str, wav_path: Path, fps: int):
+def captions_from_script(text: str, wav_path: Path, fps: float):
     """Build captions from script's voice_text using char-ratio split.
 
     Legacy fallback. Splits on punctuation, allocates each chunk a slice
@@ -208,10 +205,11 @@ def captions_from_script(text: str, wav_path: Path, fps: int):
             "text": piece,
         })
         cursor += seg_seconds
-    return captions
+    captions[-1]["to"] = math.ceil(duration * fps)
+    return normalize_caption_segments(captions, fps, duration)
 
 
-def captions_from_script_whisper_aligned(text: str, wav_path: Path, fps: int, model, t2s=None):
+def captions_from_script_whisper_aligned(text: str, wav_path: Path, fps: float, model, t2s=None):
     """Hybrid: whisper word timestamps for accurate timing + voice_text for caption text.
 
     Whisper transcribes the wav with word_timestamps=True. We then map
@@ -264,15 +262,12 @@ def captions_from_script_whisper_aligned(text: str, wav_path: Path, fps: int, mo
         start_voice = voice_cursor
         end_voice = voice_cursor + len(piece)
 
-        # Map voice char position to whisper char position
-        start_whisper = int(start_voice * whisper_total / voice_total)
-        end_whisper = int(end_voice * whisper_total / voice_total)
-        # Clamp
-        start_whisper = max(0, min(start_whisper, whisper_total - 1))
-        end_whisper = max(0, min(end_whisper, whisper_total - 1))
-
-        start_time = 0.0 if start_whisper == 0 else whisper_char_times[start_whisper - 1]
-        end_time = whisper_char_times[end_whisper]
+        # Convert character counts to boundaries. The first boundary is zero,
+        # and boundary n is the end of character n - 1 in the timestamp list.
+        start_whisper = start_voice * whisper_total // voice_total
+        end_whisper = end_voice * whisper_total // voice_total
+        start_time = whisper_char_times[start_whisper - 1] if start_whisper else 0.0
+        end_time = whisper_char_times[end_whisper - 1] if end_whisper else 0.0
 
         # Clamp to wav duration
         end_time = min(end_time, duration)
@@ -291,7 +286,7 @@ def captions_from_script_whisper_aligned(text: str, wav_path: Path, fps: int, mo
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("project")
-    ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--fps", type=float, help="override script.json fps (default 30)")
     ap.add_argument("--model", default="base")
     ap.add_argument("--force-whisper", action="store_true",
                     help="Ignore script caption_text/voice_text, transcribe via Whisper")
@@ -309,9 +304,10 @@ def main() -> int:
     # Prefer script.json's caption_text/voice_text — accurate text + natural
     # punctuation breaks, no Whisper transcription errors.
     script_path = project / "script.json"
-    script = None
-    if script_path.exists() and not args.force_whisper:
-        script = json.loads(script_path.read_text())
+    script = json.loads(script_path.read_text()) if script_path.exists() else {}
+    fps = args.fps if args.fps is not None else script.get("fps", 30)
+    if type(fps) not in (int, float) or not math.isfinite(fps) or fps <= 0:
+        ap.error("fps must be a positive finite number")
 
     result = {}
     whisper_model = None
@@ -325,7 +321,7 @@ def main() -> int:
             continue
         slide_idx = int(idx)
         caption_source = None
-        if script and slide_idx < len(script.get("slides", [])):
+        if not args.force_whisper and slide_idx < len(script.get("slides", [])):
             slide = script["slides"][slide_idx]
             caption_source = caption_source_for_slide(slide)
 
@@ -345,15 +341,15 @@ def main() -> int:
 
         if caption_source and args.legacy_char_ratio:
             print(f"aligning {wav.name} from script (legacy char-ratio, {len(caption_source)} chars)...")
-            result[idx] = captions_from_script(caption_source, wav, args.fps)
+            result[idx] = captions_from_script(caption_source, wav, fps)
         elif caption_source:
             wm, ts = _ensure_whisper()
             print(f"aligning {wav.name} via whisper-timed voice_text ({len(caption_source)} chars)...")
-            result[idx] = captions_from_script_whisper_aligned(caption_source, wav, args.fps, wm, t2s=ts)
+            result[idx] = captions_from_script_whisper_aligned(caption_source, wav, fps, wm, t2s=ts)
         else:
             wm, ts = _ensure_whisper()
             print(f"aligning {wav.name} via whisper transcription...")
-            result[idx] = transcribe(wav, wm, args.fps, t2s=ts)
+            result[idx] = transcribe(wav, wm, fps, t2s=ts)
 
     out = workspace / "captions.json"
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2))

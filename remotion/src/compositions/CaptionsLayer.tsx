@@ -38,50 +38,50 @@ interface CaptionsLayerProps {
  * Latin words are kept atomic (not broken mid-word).
  */
 function wrapText(text: string, maxChars: number): string[] {
-  const tokens = text.match(/\s+|[一-龥　-〿＀-￯]|[A-Za-z0-9]+|[^\s]/g) ?? [];
-  const totalLen = tokens.reduce(
-    (sum, token) => sum + (/^\s+$/.test(token) ? 0 : token.length),
-    0,
-  );
-
-  // Short caption → single line, no forced split
+  // Keep emoji sequences and combining marks together, including in the
+  // legacy three-line layout used before the width-based fallback.
+  const tokens: {text: string; length: number}[] = [];
+  const segmenter = new Intl.Segmenter("en", {granularity: "grapheme"});
+  let totalLen = 0;
+  for (const {segment} of segmenter.segment(text)) {
+    const last = tokens[tokens.length - 1];
+    if (last && /^[A-Za-z0-9]/.test(segment) && /^[A-Za-z0-9]/.test(last.text)) {
+      last.text += segment;
+      last.length++;
+    } else {
+      tokens.push({text: segment, length: 1});
+    }
+    if (!/^\s/u.test(segment)) totalLen++;
+  }
   if (totalLen <= maxChars + 2) return [text];
 
-  // Cap at 3 lines hard. targetPerLine = totalLen/3 guarantees fit
-  // even when individual tokens (e.g. "DeepSeek") exceed maxChars.
+  // Keep the entire tail on line three for the width-based fit below.
   const targetLines = Math.min(3, Math.ceil(totalLen / maxChars));
   const targetPerLine = Math.ceil(totalLen / targetLines) + 2;
 
   const lines: string[] = [];
   let current = "";
   let currentLen = 0;
-  for (const tok of tokens) {
+  for (const {text: tok, length} of tokens) {
     if (/^\s+$/.test(tok)) {
       if (current.length > 0) current += tok;
       continue;
     }
-    if (/^[^\p{L}\p{N}]+$/u.test(tok) && current.trim().length > 0) {
+    if (/^[\p{Pe}\p{Pf}，。！？、：；,.!?;:…]/u.test(tok) && current.trim().length > 0) {
       current = `${current.trimEnd()}${tok}`;
-      currentLen += tok.length;
+      currentLen += length;
       continue;
     }
-    if (currentLen + tok.length > targetPerLine && current.trim().length > 0) {
+    if (lines.length < 2 && currentLen + length > targetPerLine && current.trim().length > 0) {
       lines.push(current.trimEnd());
       current = tok;
-      currentLen = tok.length;
+      currentLen = length;
     } else {
       current += tok;
-      currentLen += tok.length;
+      currentLen += length;
     }
   }
   if (current.trim().length > 0) lines.push(current.trim());
-  // Hard cap: merge any 4th+ line back into line 3
-  while (lines.length > 3) {
-    const tail = lines.pop()!;
-    const head = lines[lines.length - 1];
-    const spacer = /[A-Za-z0-9]$/.test(head) && /^[A-Za-z0-9]/.test(tail) ? " " : "";
-    lines[lines.length - 1] = `${head}${spacer}${tail}`;
-  }
   return lines;
 }
 
@@ -157,7 +157,7 @@ export const CaptionsLayer: React.FC<CaptionsLayerProps> = ({
 
   // Spring entrance per-caption: starts at this caption's `from` frame.
   // Bouncy pop-in: scale 0.5 → 1 with overshoot for "蹦" feel.
-  const captionSpring = spring({
+  const captionSpring = active.to - active.from === 1 ? 1 : spring({
     frame: frame - active.from,
     fps,
     config: { damping: 8, stiffness: 180, mass: 0.4 },
@@ -190,10 +190,10 @@ export const CaptionsLayer: React.FC<CaptionsLayerProps> = ({
         position: "absolute",
         left: 60,
         right: 60,
+        ...positionStyle,
         textAlign: "center",
         opacity: Math.min(1, captionSpring * 1.5),
         transform: `${positionStyle.transform ?? ""} scale(${interpolate(captionSpring, [0, 1], [0.55, 1])}) translateY(${interpolate(captionSpring, [0, 1], [50, 0])}px)`,
-        ...positionStyle,
         zIndex: 10,
         pointerEvents: "none",
       }}

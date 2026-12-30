@@ -219,7 +219,7 @@ python3 scripts/normalize_loudness.py out/full-16x9.mp4 -o out/full-16x9-norm.mp
 python3 scripts/qa_receipt.py out/final.mp4 --out-dir qa/ --expect landscape --frames 12
 ```
 
-Writes `qa/contact-sheet.png` (evenly spaced frames in a grid) and `qa/RECEIPT.json`, bound to the MP4 SHA-256. Checks: duration, resolution/aspect, fps, audio presence, black segments, and loudness (−14 ±1.5 LUFS, true peak ≤ −1.5 dBTP). Overall status is `pass`, `warn`, or `fail` (exit 1 on fail). This is an objective preflight; subtitle overlap, layout, facts and aesthetics still need a human look at the contact sheet and the independent review.
+Writes `qa/contact-sheet.png` and a `qa/RECEIPT.json` bound to the MP4 SHA-256. The checks cover duration, resolution, aspect ratio, fps, audio presence, black segments and loudness (−14 LUFS ±1.0 LU, true peak ≤ −1.5 dBTP). Missing or out-of-range loudness produces a warning. The CLI exits 0 for `pass` or `warn`, 1 for `fail` and 2 for tool errors. Watch the entire final master with sound to check subtitle timing, overlap and readability.
 
 **3. Standard release bundle**
 
@@ -229,7 +229,7 @@ python3 scripts/package_release.py --video out/final.mp4 --cover cover.png \
   --qa-receipt qa/RECEIPT.json --out-dir release/<platform>
 ```
 
-Writes `00-cover.png`, `01-title.txt`, `02-description.txt`, `03-pinned-comment.txt`, `04-video.mp4`, `contact-sheet.png` and a bundle `RECEIPT.json` with the SHA-256 of every file. A QA receipt made for a different video is rejected, QA `fail` blocks the bundle unless `--allow-qa-fail`, and existing bundles are not overwritten without `--force`. The bundle is for manual upload; nothing is published. The gated per-platform handoff in `build-distribute-pack.mjs` and the release gate are unchanged.
+Writes `00-cover.png`, `01-title.txt`, `02-description.txt`, `03-pinned-comment.txt`, `04-video.mp4`, `contact-sheet.png` and a bundle `RECEIPT.json` with the SHA-256 of every file. Packaging checks the video and contact-sheet hashes and remeasures audio for imported receipts. Failed QA and missing or out-of-range loudness block packaging by default. Use `--allow-qa-fail` only for a local bundle marked `fail`. Existing bundles require `--force` to overwrite. Distribution still requires the [release gate](docs/RELEASE_GATE.md).
 
 ## Examples in this repo
 

@@ -45,6 +45,34 @@ class VideoReleaseGateTests(unittest.TestCase):
         receipt.write_text(json.dumps(result))
         return project, video, cover, qas, review, receipt, result
 
+    def test_release_and_verify_enforce_inclusive_loudness_limits(self):
+        for lufs, peak, ok in [(-15, -1.5, True), (-13, -1.5, True), (-15.01, -2, False),
+                               (-12.99, -2, False), (-14, -1.49, False)]:
+            with self.subTest(lufs=lufs, peak=peak), tempfile.TemporaryDirectory() as tmp:
+                metrics = dict(integrated_lufs=lufs, true_peak_dbtp=peak, lra_lu=4)
+                _, video, cover, _, _, receipt, result = self._passing_release(
+                    Path(tmp), audio_metrics=metrics)
+                self.assertEqual(result["status"], "PASS" if ok else "FAIL")
+                result.update(status="PASS", failures=[])
+                receipt.write_text(json.dumps(result))
+                errors = MODULE.verify_pass_receipt(receipt, video, "bilibili", cover)
+                self.assertEqual(not errors, ok, errors)
+                if not ok:
+                    self.assertIn(str(peak if peak > -1.5 else lufs), " ".join(errors))
+
+    def test_review_requires_continuous_playback_and_subtitle_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, video, cover, _, review, receipt, result = self._passing_release(Path(tmp))
+            data = json.loads(review.read_text())
+            for field in ("full_audio_video_playback", "subtitles_clear_and_synchronized"):
+                with self.subTest(field=field):
+                    checks = {k: v for k, v in data["checks"].items() if k != field}
+                    review.write_text(json.dumps({**data, "checks": checks}))
+                    result["independent_review"]["sha256"] = MODULE.sha256_file(review)
+                    receipt.write_text(json.dumps(result))
+                    errors = MODULE.verify_pass_receipt(receipt, video, "bilibili", cover)
+                    self.assertIn(field, " ".join(errors))
+
     def test_complete_receipt_verifies(self):
         with tempfile.TemporaryDirectory() as tmp:
             project, video, cover, qas, review, receipt, result = self._passing_release(Path(tmp))

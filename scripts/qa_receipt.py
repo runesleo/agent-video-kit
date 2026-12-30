@@ -7,7 +7,7 @@
 
 Probes the MP4 with ffprobe, samples evenly spaced frames into a grid
 (contact-sheet.png), and checks duration, resolution/aspect, fps, audio
-presence, black frames/segments and loudness (-14 LUFS +/-1.5 LU, true peak
+presence, black frames/segments and loudness (-14 LUFS +/-1.0 LU, true peak
 <= -1.5 dBTP, the same limits as the kit release gate). Writes RECEIPT.json
 bound to the MP4 SHA-256 with status pass / warn / fail.
 
@@ -31,11 +31,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from agent_video_kit import MediaError, contact_sheet, detect_frames, measure
+from agent_video_kit.audio import (
+    DEFAULT_LUFS as TARGET_LUFS, DEFAULT_TP as MAX_TRUE_PEAK_DBTP,
+    RELEASE_TOLERANCE_LU as LUFS_TOLERANCE, release_loudness_failures,
+)
 
 SCHEMA = "agent_video_kit.qa_receipt.v1"
-TARGET_LUFS = -14.0
-LUFS_TOLERANCE = 1.5
-MAX_TRUE_PEAK_DBTP = -1.5
 # Pixel threshold for "black". The ffmpeg default (0.10) flags the kit's dark theme
 # background (#0b0b0f) as black; 0.04 keeps real black frames detectable.
 BLACK_PIX_TH = 0.04
@@ -134,19 +135,13 @@ def build_contact_sheet(path: Path, timestamps: list[float], out_png: Path, cols
     padded = cols * rows
     with tempfile.TemporaryDirectory(prefix="qa-frames-") as tmp:
         tmpdir = Path(tmp)
-        written = 0
+        written = len(timestamps)
         for i, ts in enumerate(timestamps):
             frame = tmpdir / f"f{i:03d}.png"
             proc = run(["ffmpeg", "-hide_banner", "-nostats", "-y", "-ss", f"{ts:.3f}", "-i", str(path),
                         "-frames:v", "1", "-vf", f"scale={tile_width}:-2", str(frame)])
-            if proc.returncode == 0 and frame.is_file():
-                if written != i:
-                    frame.rename(tmpdir / f"f{written:03d}.png")
-                written += 1
-        if written == 0:
-            raise RuntimeError("could not extract any frame for the contact sheet")
-        cols, rows = grid_shape(written, cols)
-        padded = cols * rows
+            if proc.returncode != 0 or not frame.is_file() or not frame.stat().st_size:
+                raise RuntimeError(f"could not extract contact sheet frame at {ts:.3f}s")
         # Pad missing cells with neutral gray so the grid stays rectangular.
         vf = f"tile={cols}x{rows}:padding=6:margin=6:color=0x303030"
         if padded > written:
@@ -164,7 +159,7 @@ def build_contact_sheet(path: Path, timestamps: list[float], out_png: Path, cols
     except Exception:
         pass
     return {"file": out_png.name, "frames": written, "cols": cols, "rows": rows,
-            "timestamps_s": timestamps[:written], **size, "sha256": sha256_file(out_png)}
+            "timestamps_s": timestamps, **size, "sha256": sha256_file(out_png)}
 
 
 def aspect_name(width: int, height: int) -> str | None:
@@ -216,17 +211,14 @@ def evaluate(media: dict, loudness: dict | None, black: list[dict], sampled_blac
 
     if not media["has_audio"]:
         add("loudness", "skip", "no audio stream")
-    elif not loudness or not loudness.get("measured") or loudness.get("integrated_lufs") is None:
+    elif not loudness or loudness.get("measured") is not True:
         add("loudness", "warn", "loudness could not be measured")
     else:
-        lufs, tp = loudness["integrated_lufs"], loudness.get("true_peak_dbtp")
-        problems = []
-        if abs(lufs - TARGET_LUFS) > LUFS_TOLERANCE:
-            problems.append(f"{lufs:.1f} LUFS outside {TARGET_LUFS:.1f}+/-{LUFS_TOLERANCE:.1f}")
-        if tp is not None and tp > MAX_TRUE_PEAK_DBTP:
-            problems.append(f"true peak {tp:.1f} dBTP above {MAX_TRUE_PEAK_DBTP:.1f}")
-        detail = f"{lufs:.1f} LUFS, true peak {tp if tp is None else round(tp, 1)} dBTP"
-        add("loudness", "warn" if problems else "pass", "; ".join(problems) or detail)
+        problems = release_loudness_failures(loudness)
+        if problems:
+            add("loudness", "warn", "; ".join(problems))
+        else:
+            add("loudness", "pass", f"{loudness['integrated_lufs']} LUFS, true peak {loudness['true_peak_dbtp']} dBTP")
     return checks
 
 
@@ -252,6 +244,7 @@ def normalize_expect(value: str | None) -> str | None:
 def build_receipt(video: Path, out_dir: Path, frames: int = 12, cols: int | None = None,
                   expect: str | None = None, expect_fps: float | None = 30.0) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
+    video_sha = sha256_file(video)
     media = probe(video)
     timestamps = frame_timestamps(media["duration_s"], frames)
     png = out_dir / "contact-sheet.png"
@@ -268,17 +261,19 @@ def build_receipt(video: Path, out_dir: Path, frames: int = 12, cols: int | None
     checks = evaluate(media, loudness, black, sampled_black, expect, expect_fps)
     checks.append({"id": "freeze_frames", "status": "warn" if scan["freeze"] else "pass",
                    "detail": f"{len(scan['freeze'])} static segment(s) >= 0.5s"})
+    if sha256_file(video) != video_sha:
+        raise RuntimeError("video changed during QA")
     receipt = {
         "schema": SCHEMA,
         "status": overall_status(checks),
         "generated_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
-        "video": {"file": video.name, "sha256": sha256_file(video), "bytes": video.stat().st_size, **media},
+        "video": {"file": video.name, "sha256": video_sha, "bytes": video.stat().st_size, **media},
         "visual_qa": {
             "contact_sheet": sheet,
             "black_segments": black,
             "freeze_segments": scan["freeze"],
             "sampled_black_frames": sampled_black,
-            "note": "Objective preflight only; subtitle overlap, layout, facts and aesthetics still need human review of contact-sheet.png.",
+            "note": "Technical preflight only. Review the entire video with sound for subtitle timing, overlap, layout and content.",
         },
         "loudness": loudness,
         "checks": checks,

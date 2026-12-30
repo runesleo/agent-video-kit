@@ -92,7 +92,7 @@ if [[ "$ALIGN_MODE" == "script" ]]; then
   "$PYTHON" "$KIT_ROOT/scripts/align.py" "$PROJECT" --legacy-char-ratio
 else
   echo "▶ [2/4] Whisper align"
-  "$PYTHON" "$KIT_ROOT/scripts/align.py" "$PROJECT" || echo "  (align failed, continuing without captions)"
+  "$PYTHON" "$KIT_ROOT/scripts/align.py" "$PROJECT"
 fi
 
 echo "▶ [3/4] Build metadata"
